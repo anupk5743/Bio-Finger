@@ -1244,7 +1244,7 @@ export const StudentsPage: React.FC = () => {
             </div>
 
             {/* FORM ACTIONS MATCHING SCREENSHOT (RESET & SUBMIT) */}
-            <div className="pt-5 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="pt-5 flex flex-col sm:flex-row items-center justify-end gap-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={() => {
@@ -1262,7 +1262,7 @@ export const StudentsPage: React.FC = () => {
                   toast.success('Form reset successfully.');
                 }}
                 disabled={isSubmitting}
-                className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-[#f97316] hover:bg-orange-600 shadow-sm transition-all disabled:opacity-50"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-[#f97316] hover:bg-orange-600 shadow-sm transition-all disabled:opacity-50 text-center"
               >
                 RESET
               </button>
@@ -1270,7 +1270,7 @@ export const StudentsPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="px-7 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-[#6366f1] hover:bg-indigo-600 shadow-sm transition-all disabled:opacity-50"
+                className="w-full sm:w-auto px-7 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-[#6366f1] hover:bg-indigo-600 shadow-sm transition-all disabled:opacity-50 text-center"
               >
                 {isSubmitting ? 'SUBMITTING...' : 'SUBMIT'}
               </button>

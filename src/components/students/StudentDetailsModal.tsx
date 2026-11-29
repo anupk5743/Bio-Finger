@@ -127,7 +127,7 @@ export const StudentDetailsModal: React.FC<StudentDetailsModalProps> = ({
               </div>
 
               {/* 3 Large Black Biometric Fingerprint Cards side by side */}
-              <div className="grid grid-cols-3 gap-3.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
                 {/* Card 1: FINGER 1 */}
                 <div className="flex flex-col items-center">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">

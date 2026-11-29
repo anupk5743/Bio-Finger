@@ -37,24 +37,24 @@ export const SlideOver: React.FC<SlideOverProps> = ({
         onClick={onClose}
       />
 
-      <div className="fixed inset-y-0 right-0 pl-10 max-w-full flex">
-        <div className={`w-screen ${width} bg-white shadow-2xl flex flex-col border-l border-slate-200 animate-slideInRight`}>
+      <div className="fixed inset-y-0 right-0 pl-0 sm:pl-6 max-w-full flex">
+        <div className={`w-full sm:w-screen ${width} bg-white shadow-2xl flex flex-col border-l border-slate-200 animate-slideInRight`}>
           {/* Header matching screenshot */}
-          <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+          <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors mr-2"
+                className="w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors mr-2 flex-shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">{title}</h2>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">{title}</h2>
             </div>
           </div>
 
           {/* Content Body */}
-          <div className="flex-1 overflow-y-auto p-6">{children}</div>
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</div>
         </div>
       </div>
     </div>

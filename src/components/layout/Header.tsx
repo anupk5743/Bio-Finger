@@ -41,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
   return (
     <>
-      <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between shadow-sm sticky top-0 z-30">
+      <header className="h-16 bg-white border-b border-slate-200 px-3.5 sm:px-6 flex items-center justify-between shadow-sm sticky top-0 z-30">
         {/* Left: Mobile hamburger + App Title */}
         <div className="flex items-center space-x-3">
           <button
