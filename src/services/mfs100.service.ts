@@ -152,40 +152,20 @@ export class MFS100Service {
    * Original scanner image is never modified.
    * ISO / ANSI template is never processed.
    */
+  /**
+   * Return untouched raw scanner capture.
+   * AI enhancement is deferred strictly to form submission.
+   */
   private async processFingerprintPreview(
     originalImage?: string
   ): Promise<{
     originalPreviewImage?: string;
     previewImage?: string;
   }> {
-    if (!originalImage) {
-      return {
-        originalPreviewImage: undefined,
-        previewImage: undefined,
-      };
-    }
-
-    try {
-      const enhancedImage =
-        await AIFingerprintEnhancer.enhance(
-          originalImage
-        );
-
-      return {
-        originalPreviewImage: originalImage,
-        previewImage: enhancedImage || originalImage,
-      };
-    } catch (error) {
-      console.error(
-        'Fingerprint enhancement failed:',
-        error
-      );
-
-      return {
-        originalPreviewImage: originalImage,
-        previewImage: originalImage,
-      };
-    }
+    return {
+      originalPreviewImage: originalImage,
+      previewImage: originalImage,
+    };
   }
 
   /* =======================================================

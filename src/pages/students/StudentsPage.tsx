@@ -1031,10 +1031,10 @@ export const StudentsPage: React.FC = () => {
                   <FingerprintIcon className="w-9 h-9 text-indigo-600 absolute animate-pulse" />
                 </div>
                 <h3 className="text-lg font-bold text-slate-800">
-                  Fingerprints are processing...
+                  Fingerprints are improving...
                 </h3>
                 <p className="text-xs text-slate-400 mt-1 font-mono">
-                  AES-256 encrypting & registering student biometric records
+                  AI enhancing biometric ridge definition & framing
                 </p>
               </div>
             )}
