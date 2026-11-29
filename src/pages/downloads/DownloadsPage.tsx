@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Download, FileSpreadsheet, FileText, CheckCircle2, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { exportService } from '../../services/export.service';
+import { pdfExportService } from '../../services/pdfExport.service';
+import { studentService } from '../../services/student.service';
 import { useAuth } from '../../context/AuthContext';
 
 export const DownloadsPage: React.FC = () => {
@@ -23,6 +25,25 @@ export const DownloadsPage: React.FC = () => {
       toast.success(`${type.toUpperCase()} exported successfully!`, { id: 'export-toast' });
     } catch (error: any) {
       toast.error('Failed to download export file.', { id: 'export-toast' });
+    } finally {
+      setDownloading(null);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setDownloading('students-pdf');
+    try {
+      toast.loading('Generating official student list PDF...', { id: 'export-toast' });
+      const res = await studentService.getStudents({ page: 1, limit: 1000 });
+      const list = res.data || [];
+      if (list.length === 0) {
+        toast.error('No students found to export.', { id: 'export-toast' });
+        return;
+      }
+      await pdfExportService.generateStudentListPDF(list, 'All_Batches');
+      toast.success('Official PDF directory downloaded successfully!', { id: 'export-toast' });
+    } catch {
+      toast.error('Failed to generate PDF.', { id: 'export-toast' });
     } finally {
       setDownloading(null);
     }
@@ -54,19 +75,27 @@ export const DownloadsPage: React.FC = () => {
 
           <div className="mt-6 pt-4 border-t border-slate-100 space-y-2.5">
             <button
+              onClick={handleExportPDF}
+              disabled={downloading === 'students-pdf'}
+              className="w-full py-3 px-4 rounded-xl text-sm font-bold uppercase tracking-wider text-white bg-[#5b52f9] hover:bg-[#4d44e5] shadow-sm transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+            >
+              <FileText className="w-4.5 h-4.5" />
+              <span>{downloading === 'students-pdf' ? 'GENERATING...' : 'OFFICIAL PDF DIRECTORY'}</span>
+            </button>
+            <button
               onClick={() => handleExport('students', 'xlsx')}
               disabled={downloading === 'students-xlsx'}
-              className="w-full py-3 px-4 rounded-xl text-sm font-bold uppercase tracking-wider text-white bg-brand-primary hover:bg-brand-primary-hover shadow-sm transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
             >
-              <Download className="w-4.5 h-4.5" />
+              <Download className="w-4 h-4" />
               <span>{downloading === 'students-xlsx' ? 'GENERATING...' : 'EXCEL (.XLSX)'}</span>
             </button>
             <button
               onClick={() => handleExport('students', 'csv')}
               disabled={downloading === 'students-csv'}
-              className="w-full py-3 px-4 rounded-xl text-sm font-bold uppercase tracking-wider text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-600 bg-slate-50 hover:bg-slate-100 transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
             >
-              <FileText className="w-4.5 h-4.5" />
+              <FileText className="w-4 h-4" />
               <span>{downloading === 'students-csv' ? 'GENERATING...' : 'CSV (.CSV)'}</span>
             </button>
           </div>

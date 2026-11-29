@@ -15,6 +15,7 @@ import {
   RefreshCw,
   ArrowLeft,
   X,
+  FileText,
 } from 'lucide-react';
 
 import { useForm } from 'react-hook-form';
@@ -50,6 +51,7 @@ import {
 import { AIFingerprintEnhancer } from '../../services/aiFingerprintEnhancer.service';
 import { BiometricFingerprintView } from '../../components/biometrics/BiometricFingerprintView';
 import { StudentDetailsView } from './StudentDetailsView';
+import { pdfExportService } from '../../services/pdfExport.service';
 
 // --------------------------------------------------
 // FORM VALIDATION
@@ -119,6 +121,11 @@ export const StudentsPage: React.FC = () => {
 
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [activeMenuStudent, setActiveMenuStudent] = useState<Student | null>(null);
+
+  // Batch Selection Modal for PDF/Export Download
+  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
+  const [downloadBatchId, setDownloadBatchId] = useState('');
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   const navigate = useNavigate();
 
@@ -558,30 +565,52 @@ export const StudentsPage: React.FC = () => {
   };
 
   // --------------------------------------------------
-  // EXPORT STUDENTS
+  // EXPORT / DOWNLOAD PDF & EXCEL WITH BATCH SELECT
   // --------------------------------------------------
 
-  const handleExport = async () => {
+  const handleOpenDownloadModal = () => {
+    setDownloadBatchId(selectedBatch || '');
+    setIsDownloadModalOpen(true);
+  };
+
+  const handleDownloadPDF = async () => {
+    setIsGeneratingPDF(true);
     try {
-      toast.loading(
-        'Generating student list export...',
-        { id: 'export-toast' }
-      );
+      toast.loading('Generating student list PDF...', { id: 'pdf-toast' });
 
-      await exportService.exportStudents(
-        'xlsx',
-        selectedBatch
-      );
+      const res = await studentService.getStudents({
+        page: 1,
+        limit: 1000,
+        batchId: downloadBatchId || undefined,
+      });
 
-      toast.success(
-        'Export downloaded successfully!',
-        { id: 'export-toast' }
-      );
+      const list: Student[] = res.data || [];
+      if (list.length === 0) {
+        toast.error('No students found for this batch.', { id: 'pdf-toast' });
+        return;
+      }
+
+      const selectedBatchObj = batches.find((b) => b.id === downloadBatchId);
+      const batchLabel = selectedBatchObj ? selectedBatchObj.name : 'All_Batches';
+
+      await pdfExportService.generateStudentListPDF(list, batchLabel);
+      setIsDownloadModalOpen(false);
+      toast.success('PDF downloaded successfully!', { id: 'pdf-toast' });
     } catch {
-      toast.error(
-        'Failed to export student records',
-        { id: 'export-toast' }
-      );
+      toast.error('Failed to generate PDF. Please try again.', { id: 'pdf-toast' });
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
+
+  const handleDownloadExcel = async () => {
+    try {
+      toast.loading('Generating student list Excel...', { id: 'pdf-toast' });
+      await exportService.exportStudents('xlsx', downloadBatchId || undefined);
+      setIsDownloadModalOpen(false);
+      toast.success('Excel file downloaded successfully!', { id: 'pdf-toast' });
+    } catch {
+      toast.error('Failed to export Excel file.', { id: 'pdf-toast' });
     }
   };
 
@@ -660,11 +689,11 @@ export const StudentsPage: React.FC = () => {
 
             </div>
 
-            {/* EXPORT - Full width on mobile stacked above ADD as in video */}
+            {/* EXPORT - Opens Batch Select Modal first as requested */}
 
             <button
               type="button"
-              onClick={handleExport}
+              onClick={handleOpenDownloadModal}
               className="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Download className="w-4 h-4" />
@@ -1430,6 +1459,110 @@ export const StudentsPage: React.FC = () => {
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeletingStudent(null)}
       />
+
+      {/* BATCH SELECT MODAL FOR PDF/EXCEL DOWNLOAD */}
+      {isDownloadModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity animate-fadeIn"
+            onClick={() => !isGeneratingPDF && setIsDownloadModalOpen(false)}
+          />
+
+          {/* Dialog Card */}
+          <div className="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 z-10 animate-scaleUp">
+            <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 mb-4">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-[#5b52f9]">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900 leading-tight">
+                    Download Students PDF
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Select a batch to download official biometric directory
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => !isGeneratingPDF && setIsDownloadModalOpen(false)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Batch Select Field */}
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                  Select Batch
+                </label>
+                <select
+                  value={downloadBatchId}
+                  onChange={(e) => setDownloadBatchId(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#5b52f9]/20 focus:border-[#5b52f9] transition-all"
+                >
+                  <option value="">All Batches</option>
+                  {batches.map((batch) => (
+                    <option key={batch.id} value={batch.id}>
+                      {batch.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* PDF Preview Notice */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs text-slate-600 space-y-1">
+                <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+                  Official PDF Layout:
+                </p>
+                <p className="text-slate-500 leading-relaxed">
+                  Generates 6 students per A4 page with high-definition vector fingerprints (Fingerprint 1, 2 &amp; 3) matching the official directory format.
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 space-y-2">
+                {/* PRIMARY: DOWNLOAD PDF */}
+                <button
+                  type="button"
+                  disabled={isGeneratingPDF}
+                  onClick={handleDownloadPDF}
+                  className="w-full py-3.5 px-4 rounded-xl text-sm font-bold uppercase tracking-wider text-white bg-[#5b52f9] hover:bg-[#4d44e5] active:bg-[#4338ca] shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {isGeneratingPDF ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>GENERATING PDF...</span>
+                    </>
+                  ) : (
+                    <>
+                      <FileText className="w-4.5 h-4.5" />
+                      <span>DOWNLOAD PDF</span>
+                    </>
+                  )}
+                </button>
+
+                {/* SECONDARY: EXCEL EXPORT */}
+                <button
+                  type="button"
+                  disabled={isGeneratingPDF}
+                  onClick={handleDownloadExcel}
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4 text-slate-500" />
+                  <span>DOWNLOAD EXCEL (.XLSX)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
