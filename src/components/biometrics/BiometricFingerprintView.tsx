@@ -151,10 +151,10 @@ export const BiometricFingerprintView: React.FC<
 
   return (
     <div className={`flex flex-col items-center mx-auto ${className}`}>
-      {/* Fingerprint Image Box - Black Background (Matching Image 2 in Students List) */}
+      {/* Fingerprint Image Box - Black Background (Matching Image 1 in Students List) */}
       <div
         onClick={onClick}
-        className={`relative ${containerDimension} rounded-xl bg-black border border-slate-800 shadow-md flex items-center justify-center p-0.5 overflow-hidden ${
+        className={`relative ${containerDimension} rounded-xl bg-black border border-slate-800 shadow-md flex items-center justify-center overflow-hidden ${
           onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
         title={`${fingerIndex} - Quality ${qualityScore}%`}
@@ -162,7 +162,7 @@ export const BiometricFingerprintView: React.FC<
         <img
           src={imageSource}
           alt={fingerIndex}
-          className="block w-full h-full object-cover rounded-[10px]"
+          className="block w-full h-full object-cover rounded-xl"
           draggable={false}
         />
       </div>
