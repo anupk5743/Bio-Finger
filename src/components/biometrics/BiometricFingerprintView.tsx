@@ -111,10 +111,10 @@ export const BiometricFingerprintView: React.FC<
   className = '',
 }) => {
   const isLarge = size === 'lg';
-  // Desktop maintains exact 140px (or 160px for lg), mobile displays compact 70px (matching phone video)
+  // Desktop maintains exact 140px (or 160px for lg). Mobile displays exact 68x78px proportional to video
   const boxDimensionClasses = isLarge
-    ? 'w-[110px] sm:w-[160px] h-auto'
-    : 'w-[70px] sm:w-[140px] h-auto';
+    ? 'w-[110px] sm:w-[160px] h-[126px] sm:h-[184px]'
+    : 'w-[68px] sm:w-[140px] h-[78px] sm:h-auto min-h-[78px] sm:min-h-0';
 
   const rawImage =
     previewImage ||
@@ -133,19 +133,15 @@ export const BiometricFingerprintView: React.FC<
           borderRadius: '7px',
           position: 'unset',
         }}
-        className={`${boxDimensionClasses} !static rounded-[7px] border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 p-2 sm:p-3 mx-auto ${
+        className={`${boxDimensionClasses} !static rounded-[7px] border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 p-1 sm:p-3 mx-auto ${
           onClick ? 'cursor-pointer hover:border-indigo-500' : ''
         } ${className}`}
         title={`Click to enroll ${fingerIndex}`}
       >
         <FingerprintIcon className="w-5 h-5 sm:w-9 sm:h-9 opacity-40 mb-1" />
 
-        <span className="text-[10px] sm:text-xs font-semibold text-slate-500">
+        <span className="text-[9px] sm:text-xs font-semibold text-slate-500">
           Not Enrolled
-        </span>
-
-        <span className="text-[9px] sm:text-[10px] text-slate-400 mt-0.5">
-          Click to Scan
         </span>
       </div>
     );
@@ -153,7 +149,7 @@ export const BiometricFingerprintView: React.FC<
 
   return (
     <div className={`flex flex-col items-center mx-auto ${className}`}>
-      {/* Fingerprint Image Box - Black Background (Desktop: 140px, Mobile: 70px matching phone video) */}
+      {/* Fingerprint Image Box - Black Background (Desktop: 140px, Mobile: 68x78px matching phone video) */}
       <div
         onClick={onClick}
         style={{
@@ -171,18 +167,18 @@ export const BiometricFingerprintView: React.FC<
           style={{
             borderRadius: '7px',
           }}
-          className={`block ${boxDimensionClasses} object-cover rounded-[7px]`}
+          className="w-full h-full object-cover rounded-[7px] block"
           draggable={false}
         />
       </div>
 
       {/* Percentage & Quality Badge - Below and Outside the Box */}
       {showQualityBadge && (
-        <div className={`${isLarge ? 'w-[110px] sm:w-[160px]' : 'w-[70px] sm:w-[140px]'} bg-black/95 py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-between border border-slate-800 mt-1.5 sm:mt-2 shadow-sm`}>
+        <div className={`${isLarge ? 'w-[110px] sm:w-[160px]' : 'w-[68px] sm:w-[140px]'} bg-black/95 py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-between border border-slate-800 mt-1.5 sm:mt-2 shadow-sm`}>
           <div className="flex items-center gap-1 sm:gap-1.5">
             <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400" />
 
-            <span className="text-[10px] sm:text-xs font-bold text-emerald-400 font-mono">
+            <span className="text-[9px] sm:text-xs font-bold text-emerald-400 font-mono">
               {qualityScore > 0
                 ? `${qualityScore}%`
                 : 'Enrolled'}

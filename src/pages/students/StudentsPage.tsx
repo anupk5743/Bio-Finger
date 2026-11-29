@@ -691,14 +691,14 @@ export const StudentsPage: React.FC = () => {
               <thead>
                 <tr className="border-b border-slate-100 text-slate-500 uppercase text-xs bg-slate-50/50">
 
-                  <th className="py-4 px-6 min-w-[70px]">S.NO</th>
-                  <th className="py-4 px-6 min-w-[160px]">NAME</th>
-                  <th className="py-4 px-6 min-w-[140px]">BATCH</th>
-                  <th className="py-4 px-6 min-w-[100px]">STATUS</th>
-                  <th className="py-3 sm:py-4 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">FINGER 1</th>
-                  <th className="py-3 sm:py-4 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">FINGER 2</th>
-                  <th className="py-3 sm:py-4 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">FINGER 3</th>
-                  <th className="hidden md:table-cell py-4 px-6 text-right">ACTION</th>
+                  <th className="py-4 px-3 sm:px-6 min-w-[50px]">S.NO</th>
+                  <th className="py-4 px-3 sm:px-6 min-w-[140px]">NAME</th>
+                  <th className="py-4 px-3 sm:px-6 min-w-[110px]">BATCH</th>
+                  <th className="py-4 px-3 sm:px-6 min-w-[90px]">STATUS</th>
+                  <th className="py-2.5 sm:py-4 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">FINGER 1</th>
+                  <th className="py-2.5 sm:py-4 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">FINGER 2</th>
+                  <th className="py-2.5 sm:py-4 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">FINGER 3</th>
+                  <th className="py-4 px-3 sm:px-6 text-right min-w-[60px]">ACTION</th>
 
                 </tr>
               </thead>
@@ -714,13 +714,13 @@ export const StudentsPage: React.FC = () => {
 
                     {/* SERIAL NUMBER */}
 
-                    <td className="py-4 px-6 text-slate-500 font-semibold">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-slate-500 font-semibold min-w-[50px]">
                       {(currentPage - 1) * 10 + idx + 1}
                     </td>
 
                     {/* STUDENT NAME */}
 
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 min-w-[140px]">
 
                       <div className="font-bold text-slate-900">
                         {student.firstName} {student.lastName}
@@ -734,18 +734,18 @@ export const StudentsPage: React.FC = () => {
 
                     {/* BATCH */}
 
-                    <td className="py-4 px-6 font-mono text-slate-800">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 font-mono text-slate-800 min-w-[110px]">
                       {student.batchName}
                     </td>
 
                     {/* STATUS */}
 
-                    <td className="py-4 px-6">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 min-w-[90px]">
                       <StatusBadge status={student.status} />
                     </td>
 
                     {/* FINGER 1 */}
-                    <td className="py-2 sm:py-2.5 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">
                       <BiometricFingerprintView
                         fingerIndex="FINGER_1"
                         isEnrolled={!!student.finger1?.isEnrolled}
@@ -759,7 +759,7 @@ export const StudentsPage: React.FC = () => {
                     </td>
 
                     {/* FINGER 2 */}
-                    <td className="py-2 sm:py-2.5 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">
                       <BiometricFingerprintView
                         fingerIndex="FINGER_2"
                         isEnrolled={!!student.finger2?.isEnrolled}
@@ -773,7 +773,7 @@ export const StudentsPage: React.FC = () => {
                     </td>
 
                     {/* FINGER 3 */}
-                    <td className="py-2 sm:py-2.5 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">
+                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">
                       <BiometricFingerprintView
                         fingerIndex="FINGER_3"
                         isEnrolled={!!student.finger3?.isEnrolled}
@@ -786,9 +786,9 @@ export const StudentsPage: React.FC = () => {
                       />
                     </td>
 
-                    {/* ACTION MENU (Desktop only, mobile table format cleanly ends at FINGER 3 as in video) */}
+                    {/* ACTION MENU */}
 
-                    <td className="hidden md:table-cell py-4 px-6 text-right relative">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-right relative min-w-[60px]">
 
                       <button
                         type="button"
