@@ -601,15 +601,15 @@ export const StudentsPage: React.FC = () => {
 
         {/* HEADER */}
 
-        <div className="p-6 pb-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-slate-100">
+        <div className="p-4 sm:p-6 pb-4 sm:pb-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 sm:gap-4 border-b border-slate-100">
 
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h2 className="hidden sm:block text-2xl font-bold text-slate-900 tracking-tight">
             Students List
           </h2>
 
-          <div className="flex flex-wrap items-center gap-3.5 w-full lg:w-auto">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5 w-full lg:w-auto">
 
-            {/* BATCH FILTER */}
+            {/* BATCH FILTER (visible on tablet/desktop) */}
 
             <select
               value={selectedBatch}
@@ -617,7 +617,7 @@ export const StudentsPage: React.FC = () => {
                 setSelectedBatch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white min-w-[170px]"
+              className="hidden sm:block px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white min-w-[170px]"
             >
               <option value="">Select Batch (All)</option>
 
@@ -628,9 +628,9 @@ export const StudentsPage: React.FC = () => {
               ))}
             </select>
 
-            {/* SEARCH */}
+            {/* SEARCH - Full width on mobile as in video frame */}
 
-            <div className="relative flex-1 sm:flex-initial sm:min-w-[240px]">
+            <div className="relative w-full sm:w-auto sm:flex-initial sm:min-w-[240px]">
 
               <input
                 type="text"
@@ -640,33 +640,33 @@ export const StudentsPage: React.FC = () => {
                   setCurrentPage(1);
                 }}
                 placeholder="Search Student..."
-                className="w-full pl-4 pr-10 py-3 rounded-xl border border-slate-200 text-sm"
+                className="w-full pl-4 pr-10 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f9]/20 focus:border-[#5b52f9]"
               />
 
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
 
             </div>
 
-            {/* EXPORT */}
+            {/* EXPORT - Full width on mobile stacked above ADD as in video */}
 
             <button
               type="button"
               onClick={handleExport}
-              className="px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#5b52f9] flex items-center gap-2"
+              className="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Download className="w-4 h-4" />
-              DOWNLOAD
+              <span>DOWNLOAD</span>
             </button>
 
-            {/* ADD STUDENT */}
+            {/* ADD STUDENT - Full width on mobile stacked below DOWNLOAD as in video */}
 
             <button
               type="button"
               onClick={handleOpenAdd}
-              className="px-5 py-3 rounded-xl text-sm font-bold text-white bg-brand-primary flex items-center gap-2"
+              className="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Plus className="w-4 h-4" />
-              ADD
+              <span>ADD</span>
             </button>
 
           </div>
@@ -684,9 +684,9 @@ export const StudentsPage: React.FC = () => {
             onAction={handleOpenAdd}
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
 
-            <table className="w-full text-left text-sm">
+            <table className="w-full text-left text-sm whitespace-nowrap">
 
               <thead>
                 <tr className="border-b border-slate-100 text-slate-500 uppercase text-xs bg-slate-50/50">
