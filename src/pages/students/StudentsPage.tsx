@@ -691,14 +691,14 @@ export const StudentsPage: React.FC = () => {
               <thead>
                 <tr className="border-b border-slate-100 text-slate-500 uppercase text-xs bg-slate-50/50">
 
-                  <th className="py-4 px-6">S.NO</th>
-                  <th className="py-4 px-6">NAME</th>
-                  <th className="py-4 px-6">BATCH</th>
-                  <th className="py-4 px-6">STATUS</th>
+                  <th className="py-4 px-6 min-w-[70px]">S.NO</th>
+                  <th className="py-4 px-6 min-w-[160px]">NAME</th>
+                  <th className="py-4 px-6 min-w-[140px]">BATCH</th>
+                  <th className="py-4 px-6 min-w-[100px]">STATUS</th>
                   <th className="py-3 sm:py-4 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">FINGER 1</th>
                   <th className="py-3 sm:py-4 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">FINGER 2</th>
                   <th className="py-3 sm:py-4 px-1 sm:px-2 text-center min-w-[80px] sm:min-w-[150px] w-[80px] sm:w-[152px]">FINGER 3</th>
-                  <th className="py-4 px-6 text-right">ACTION</th>
+                  <th className="hidden md:table-cell py-4 px-6 text-right">ACTION</th>
 
                 </tr>
               </thead>
@@ -786,9 +786,9 @@ export const StudentsPage: React.FC = () => {
                       />
                     </td>
 
-                    {/* ACTION MENU */}
+                    {/* ACTION MENU (Desktop only, mobile table format cleanly ends at FINGER 3 as in video) */}
 
-                    <td className="py-4 px-6 text-right relative">
+                    <td className="hidden md:table-cell py-4 px-6 text-right relative">
 
                       <button
                         type="button"
