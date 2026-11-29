@@ -112,7 +112,7 @@ export const BiometricFingerprintView: React.FC<
 }) => {
   const sizeClasses = {
     sm: 'w-[96px] h-[118px]',
-    md: 'w-[106px] h-[128px]',
+    md: '!w-[140px] !h-auto',
     lg: 'w-[150px] h-[184px]',
   };
 
@@ -131,7 +131,13 @@ export const BiometricFingerprintView: React.FC<
     return (
       <div
         onClick={onClick}
-        className={`${containerDimension} rounded-xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 p-2 mx-auto ${
+        style={{
+          width: '140px',
+          height: 'auto',
+          borderRadius: '7px',
+          position: 'unset',
+        }}
+        className={`!w-[140px] !h-auto !static rounded-[7px] border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 p-3 mx-auto ${
           onClick ? 'cursor-pointer hover:border-indigo-500' : ''
         } ${className}`}
         title={`Click to enroll ${fingerIndex}`}
@@ -154,7 +160,13 @@ export const BiometricFingerprintView: React.FC<
       {/* Fingerprint Image Box - Black Background (Matching Image 1 in Students List) */}
       <div
         onClick={onClick}
-        className={`relative ${containerDimension} rounded-xl bg-black border border-slate-800 shadow-md flex items-center justify-center overflow-hidden ${
+        style={{
+          width: '140px',
+          height: 'auto',
+          borderRadius: '7px',
+          position: 'unset',
+        }}
+        className={`!w-[140px] !h-auto !static rounded-[7px] bg-black border border-slate-800 shadow-md flex items-center justify-center overflow-hidden ${
           onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
         title={`${fingerIndex} - Quality ${qualityScore}%`}
@@ -162,7 +174,12 @@ export const BiometricFingerprintView: React.FC<
         <img
           src={imageSource}
           alt={fingerIndex}
-          className="block w-full h-full object-cover rounded-xl"
+          style={{
+            width: '140px',
+            height: 'auto',
+            borderRadius: '7px',
+          }}
+          className="block !w-[140px] !h-auto object-cover rounded-[7px]"
           draggable={false}
         />
       </div>
