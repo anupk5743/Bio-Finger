@@ -1,37 +1,21 @@
+
 import React from 'react';
-import { Fingerprint as FingerprintIcon, CheckCircle2, Sparkles } from 'lucide-react';
+import {
+  Fingerprint as FingerprintIcon,
+  CheckCircle2,
+  Sparkles,
+} from 'lucide-react';
+
 import { getDistinctStudentFingerprint } from '../../assets/fingerprints';
-import { AIFingerprintEnhancer } from '../../services/aiFingerprintEnhancer.service';
 
 /**
- * AI-enhanced biometric image processor:
- * Cleans background to solid pitch black (#000000) and sharpens friction ridges
- * into ultra-high-definition, crystal-clear white (#FFFFFF).
+ * Enhancement is performed only once in mfs100.service.ts.
+ * Never process the same image again inside UI components.
  */
-export function useInvertedFingerprint(imageSource?: string | null): string {
-  const [processedSrc, setProcessedSrc] = React.useState<string>(imageSource || '');
-
-  React.useEffect(() => {
-    if (!imageSource || !imageSource.startsWith('data:image')) {
-      setProcessedSrc(imageSource || '');
-      return;
-    }
-
-    let isMounted = true;
-    AIFingerprintEnhancer.enhance(imageSource)
-      .then((enhanced) => {
-        if (isMounted) setProcessedSrc(enhanced);
-      })
-      .catch(() => {
-        if (isMounted) setProcessedSrc(imageSource);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [imageSource]);
-
-  return processedSrc;
+export function useInvertedFingerprint(
+  imageSource?: string | null
+): string {
+  return imageSource || '';
 }
 
 export interface FingerprintPatternProps {
@@ -43,7 +27,9 @@ export interface FingerprintPatternProps {
   className?: string;
 }
 
-export const FingerprintPattern: React.FC<FingerprintPatternProps> = ({
+export const FingerprintPattern: React.FC<
+  FingerprintPatternProps
+> = ({
   type,
   previewImage,
   seed,
@@ -51,22 +37,22 @@ export const FingerprintPattern: React.FC<FingerprintPatternProps> = ({
   qualityScore,
   className = 'w-full h-full',
 }) => {
-  const rawImgSrc =
-    previewImage && previewImage.startsWith('data:image')
-      ? previewImage
-      : getDistinctStudentFingerprint(seed || type, type);
+  const rawImage =
+    previewImage ||
+    getDistinctStudentFingerprint(seed || type, type);
 
-  const imgSrc = useInvertedFingerprint(rawImgSrc);
+  const imageSource = useInvertedFingerprint(rawImage);
 
   return (
     <div
       className={`${className} flex flex-col items-center justify-center rounded-xl bg-black text-white p-2`}
     >
-      <div className="w-full flex-1 flex items-center justify-center p-1 overflow-hidden">
+      <div className="w-full flex-1 flex items-center justify-center overflow-hidden">
         <img
-          src={imgSrc}
+          src={imageSource}
           alt={type}
-          className="w-full h-full object-contain drop-shadow-md"
+          className="w-full h-full object-contain"
+          draggable={false}
         />
       </div>
 
@@ -78,14 +64,17 @@ export const FingerprintPattern: React.FC<FingerprintPatternProps> = ({
         <>
           <div className="flex items-center gap-1 mt-1.5 text-emerald-400">
             <CheckCircle2 className="w-3 h-3" />
-            <span className="text-xs font-semibold">Enrolled</span>
+            <span className="text-xs font-semibold">
+              Enrolled
+            </span>
           </div>
 
-          {typeof qualityScore === 'number' && qualityScore > 0 && (
-            <span className="text-xs mt-0.5 text-slate-300 font-mono">
-              Quality: {qualityScore}%
-            </span>
-          )}
+          {typeof qualityScore === 'number' &&
+            qualityScore > 0 && (
+              <span className="text-xs mt-0.5 text-slate-300 font-mono">
+                Quality: {qualityScore}%
+              </span>
+            )}
         </>
       ) : (
         <span className="text-xs mt-1 text-slate-400">
@@ -108,10 +97,12 @@ export interface BiometricFingerprintViewProps {
   className?: string;
 }
 
-export const BiometricFingerprintView: React.FC<BiometricFingerprintViewProps> = ({
+export const BiometricFingerprintView: React.FC<
+  BiometricFingerprintViewProps
+> = ({
   fingerIndex,
   isEnrolled = true,
-  qualityScore = 88,
+  qualityScore = 0,
   previewImage,
   seed,
   size = 'md',
@@ -119,34 +110,41 @@ export const BiometricFingerprintView: React.FC<BiometricFingerprintViewProps> =
   showQualityBadge = true,
   className = '',
 }) => {
-  // Calibrated to match reference screenshot:
-  // Card dimension: w-[100px] h-[114px] (aspect ratio ~0.88, rounded-xl, pure black card)
   const sizeClasses = {
-    sm: 'w-[84px] h-[98px]',
-    md: 'w-[100px] h-[114px]',
-    lg: 'w-[130px] h-[148px]',
+    sm: 'w-[112px] h-[130px]',
+    md: 'w-[160px] h-[184px]',
+    lg: 'w-[220px] h-[252px]',
   };
-  const containerDimension = sizeClasses[size] || sizeClasses.md;
 
-  const rawImageSource =
-    previewImage && previewImage.startsWith('data:image')
-      ? previewImage
-      : getDistinctStudentFingerprint(seed || fingerIndex, fingerIndex);
+  const containerDimension = sizeClasses[size];
 
-  const imageSource = useInvertedFingerprint(rawImageSource);
+  const rawImage =
+    previewImage ||
+    getDistinctStudentFingerprint(
+      seed || fingerIndex,
+      fingerIndex
+    );
+
+  const imageSource = useInvertedFingerprint(rawImage);
 
   if (!isEnrolled) {
     return (
       <div
         onClick={onClick}
-        className={`${containerDimension} rounded-xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 p-2 mx-auto transition-all ${
-          onClick ? 'cursor-pointer hover:border-brand-primary hover:text-brand-primary hover:bg-indigo-50/20' : ''
+        className={`${containerDimension} rounded-xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-slate-400 p-2 mx-auto ${
+          onClick ? 'cursor-pointer hover:border-indigo-500' : ''
         } ${className}`}
-        title={`Click to enroll ${fingerIndex.replace('_', ' ')}`}
+        title={`Click to enroll ${fingerIndex}`}
       >
-        <FingerprintIcon className="w-8 h-8 opacity-35 mb-1" />
-        <span className="text-[11px] font-semibold text-slate-500">Not Enrolled</span>
-        <span className="text-[9px] text-slate-400 font-mono mt-0.5">Click to Scan</span>
+        <FingerprintIcon className="w-9 h-9 opacity-40 mb-1" />
+
+        <span className="text-xs font-semibold text-slate-500">
+          Not Enrolled
+        </span>
+
+        <span className="text-[10px] text-slate-400 mt-1">
+          Click to Scan
+        </span>
       </div>
     );
   }
@@ -155,31 +153,34 @@ export const BiometricFingerprintView: React.FC<BiometricFingerprintViewProps> =
     <div className={`flex flex-col items-center mx-auto ${className}`}>
       <div
         onClick={onClick}
-        className={`relative group ${containerDimension} rounded-xl bg-black border border-black shadow-sm flex items-center justify-center p-1 overflow-hidden transition-all hover:scale-[1.02] ${
-          onClick ? 'cursor-pointer hover:ring-2 hover:ring-brand-primary hover:shadow-md' : ''
+        className={`relative ${containerDimension} rounded-xl bg-black border border-slate-800 shadow-md flex items-center justify-center p-1 overflow-hidden ${
+          onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
-        title={`${fingerIndex.replace('_', ' ')} - Enrolled (${qualityScore}% Quality)`}
+        title={`${fingerIndex} - Quality ${qualityScore}%`}
       >
-        <div className="w-full h-full flex items-center justify-center overflow-hidden">
-          <img
-            src={imageSource}
-            alt={fingerIndex}
-            className="w-full h-full object-contain"
-          />
-        </div>
+        <img
+          src={imageSource}
+          alt={fingerIndex}
+          className="block w-full h-full object-contain"
+          draggable={false}
+        />
       </div>
 
       {showQualityBadge && (
-        <div className="w-[100px] bg-black/95 py-0.5 px-1.5 rounded-lg flex items-center justify-between border border-slate-800 mt-1.5 shadow-sm">
-          <div className="flex items-center space-x-1">
-            <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
-            <span className="text-[10px] font-bold text-emerald-400 font-mono tracking-tight">
-              {qualityScore > 0 ? `${qualityScore}%` : 'Enrolled'}
+        <div className="w-[160px] bg-black/95 py-1 px-2 rounded-lg flex items-center justify-between border border-slate-800 mt-2">
+          <div className="flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+
+            <span className="text-xs font-bold text-emerald-400 font-mono">
+              {qualityScore > 0
+                ? `${qualityScore}%`
+                : 'Enrolled'}
             </span>
           </div>
-          <span className="inline-flex items-center gap-0.5 text-[8px] font-bold px-1 py-0.5 rounded-full bg-indigo-950/90 text-indigo-300 border border-indigo-700/60 font-mono tracking-tight">
-            <Sparkles className="w-2 h-2 text-indigo-400" />
-            AI HD
+
+          <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700">
+            <Sparkles className="w-3 h-3" />
+            HD
           </span>
         </div>
       )}

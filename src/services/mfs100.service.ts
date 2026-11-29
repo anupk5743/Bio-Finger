@@ -27,7 +27,12 @@ export interface MFS100CaptureResult {
 
 export interface DeviceStatusResult {
   connected: boolean;
-  status: 'READY' | 'NOT_READY' | 'NOT_RUNNING' | 'CERT_ERROR';
+  status:
+    | 'READY'
+    | 'NOT_READY'
+    | 'NOT_RUNNING'
+    | 'CERT_ERROR';
+
   url?: string;
   port?: number;
   message: string;
@@ -40,6 +45,7 @@ export interface DeviceStatusResult {
 interface MFS100InfoResponse {
   ErrorCode?: number | string;
   ErrorDescription?: string;
+
   DeviceInfo?: {
     Model?: string;
     SerialNo?: string;
@@ -58,30 +64,56 @@ interface MFS100CaptureResponse {
   RawData?: string;
 }
 
+interface BridgeCaptureResponse {
+  success?: boolean;
+  errorCode?: number;
+  errorDescription?: string;
+  qualityScore?: number | string;
+  templateData?: string;
+  previewImage?: string;
+  originalPreviewImage?: string;
+  rawBmp?: string;
+  deviceInfo?: string;
+}
+
 /* =========================================================
    MFS100 SERVICE
 ========================================================= */
 
 export class MFS100Service {
   private candidateUrls: string[] = [
-    'https://localhost:8003/mfs100',
-    'http://localhost:8003/mfs100',
     'https://127.0.0.1:8003/mfs100',
+    'https://localhost:8003/mfs100',
     'http://127.0.0.1:8003/mfs100',
-    'https://localhost:8004/mfs100',
-    'http://localhost:8004/mfs100',
-    'http://127.0.0.1:8004',
+    'http://localhost:8003/mfs100',
+    'https://127.0.0.1:8004/mfs100',
+    'http://127.0.0.1:8004/mfs100',
   ];
 
-  private activeBaseUrl = 'https://localhost:8003/mfs100';
+  private activeBaseUrl =
+    'https://127.0.0.1:8003/mfs100';
+
+  /**
+   * Opens the local Mantra MFS100 SSL certificate verification tab.
+   * Necessary when frontend is deployed on HTTPS (e.g. Vercel).
+   */
+  openCertPermissionTab(): void {
+    if (typeof window !== 'undefined') {
+      window.open('https://127.0.0.1:8003/mfs100/info', '_blank');
+    }
+  }
 
   private getErrorCode(value: unknown): number {
     if (typeof value === 'number') {
       return Number.isFinite(value) ? value : -1;
     }
 
-    if (typeof value === 'string' && value.trim() !== '') {
+    if (
+      typeof value === 'string' &&
+      value.trim() !== ''
+    ) {
       const parsed = Number(value);
+
       return Number.isFinite(parsed) ? parsed : -1;
     }
 
@@ -93,8 +125,8 @@ export class MFS100Service {
   ======================================================= */
 
   /**
-   * Convert scanner BitmapData to a browser-readable image URL.
-   * Does not modify original image bytes.
+   * Convert scanner BitmapData into browser-readable image.
+   * Original bitmap data remains unchanged.
    */
   private normalizeBitmapData(
     bitmapData?: string
@@ -109,20 +141,16 @@ export class MFS100Service {
       return value;
     }
 
-    // Remove accidental whitespace from base64.
     const base64 = value.replace(/\s/g, '');
 
     return `data:image/bmp;base64,${base64}`;
   }
 
   /**
-   * Keep original image and enhanced display image separate.
+   * Enhance image only for UI display.
    *
-   * Original image:
-   * - Preserved without pixel modification.
-   *
-   * Enhanced image:
-   * - Used only for visual presentation.
+   * Original scanner image is never modified.
+   * ISO / ANSI template is never processed.
    */
   private async processFingerprintPreview(
     originalImage?: string
@@ -139,7 +167,9 @@ export class MFS100Service {
 
     try {
       const enhancedImage =
-        await AIFingerprintEnhancer.enhance(originalImage);
+        await AIFingerprintEnhancer.enhance(
+          originalImage
+        );
 
       return {
         originalPreviewImage: originalImage,
@@ -147,11 +177,10 @@ export class MFS100Service {
       };
     } catch (error) {
       console.error(
-        'Fingerprint preview enhancement failed:',
+        'Fingerprint enhancement failed:',
         error
       );
 
-      // Preserve capture even if image enhancement fails.
       return {
         originalPreviewImage: originalImage,
         previewImage: originalImage,
@@ -172,23 +201,27 @@ export class MFS100Service {
   ): Promise<T> {
     const controller = new AbortController();
 
-    const timeoutId = window.setTimeout(
-      () => controller.abort(),
-      timeoutMs
-    );
+    const timeoutId = window.setTimeout(() => {
+      controller.abort();
+    }, timeoutMs);
 
     try {
       const response = await fetch(
         `${baseUrl}/${endpoint}`,
         {
           method,
+
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
           },
+
           ...(body !== undefined
-            ? { body: JSON.stringify(body) }
+            ? {
+                body: JSON.stringify(body),
+              }
             : {}),
+
           signal: controller.signal,
         }
       );
@@ -210,35 +243,41 @@ export class MFS100Service {
   ======================================================= */
 
   async checkDevice(): Promise<DeviceStatusResult> {
-    // First attempt: direct MFS100 connection.
     for (const url of this.candidateUrls) {
       try {
         let data: MFS100InfoResponse | null = null;
 
         try {
-          data = await this.directRequest<MFS100InfoResponse>(
-            url,
-            'info',
-            'POST',
-            {},
-            2000
-          );
+          data =
+            await this.directRequest<MFS100InfoResponse>(
+              url,
+              'info',
+              'POST',
+              {},
+              2000
+            );
         } catch {
-          data = await this.directRequest<MFS100InfoResponse>(
-            url,
-            'info',
-            'GET',
-            undefined,
-            2000
-          );
+          data =
+            await this.directRequest<MFS100InfoResponse>(
+              url,
+              'info',
+              'GET',
+              undefined,
+              2000
+            );
         }
 
         if (!data) {
           continue;
         }
 
-        const errorCode = this.getErrorCode(data.ErrorCode);
-        const port = url.includes('8004') ? 8004 : 8003;
+        const errorCode = this.getErrorCode(
+          data.ErrorCode
+        );
+
+        const port = url.includes('8004')
+          ? 8004
+          : 8003;
 
         if (
           data.ErrorCode !== undefined &&
@@ -264,19 +303,25 @@ export class MFS100Service {
           status: 'READY',
           url,
           port,
+
           deviceModel:
             deviceInfo?.Model || 'Mantra MFS100',
-          serialNumber: deviceInfo?.SerialNo || '',
+
+          serialNumber:
+            deviceInfo?.SerialNo || '',
+
           width: deviceInfo?.Width,
           height: deviceInfo?.Height,
-          message: 'Mantra MFS100 connected and ready.',
+
+          message:
+            'Mantra MFS100 connected and ready.',
         };
       } catch {
         // Try next candidate URL.
       }
     }
 
-    // Second attempt: local backend bridge.
+    // Fallback: local backend bridge.
     try {
       const bridgeStatus =
         await fingerprintService.getDeviceStatus();
@@ -293,14 +338,20 @@ export class MFS100Service {
           status: 'READY',
           url: bridgeUrl,
           port: bridgeStatus.port || 8003,
+
           deviceModel:
-            bridgeStatus.deviceName || 'Mantra MFS100',
+            bridgeStatus.deviceName ||
+            'Mantra MFS100',
+
           message:
             'Mantra MFS100 connected via local bridge.',
         };
       }
-    } catch {
-      // Bridge unavailable.
+    } catch (error) {
+      console.error(
+        'MFS100 bridge status error:',
+        error
+      );
     }
 
     return {
@@ -308,9 +359,10 @@ export class MFS100Service {
       status: 'NOT_RUNNING',
       url: this.activeBaseUrl,
       port: 8003,
+
       message:
         'MFS100 Client Service not responding. ' +
-        'Please start Mantra MFS100 service in Windows Services.',
+        'Please start Mantra MFS100 service in Windows.',
     };
   }
 
@@ -331,11 +383,17 @@ export class MFS100Service {
     };
   }
 
+  /* =======================================================
+     FINAL CAPTURE RESULT
+  ======================================================= */
+
   /**
-   * Creates the final successful capture response.
+   * Central image processing point.
    *
    * IMPORTANT:
-   * templateData is never passed through image enhancement.
+   * 1. Original template remains unchanged.
+   * 2. Original bitmap remains preserved.
+   * 3. Enhancement is only for display.
    */
   private async createCaptureResult(
     templateData: string,
@@ -343,19 +401,31 @@ export class MFS100Service {
     originalImage?: string,
     rawBmp?: string,
     deviceInfo = 'Mantra MFS100',
-    errorDescription = 'Fingerprint captured successfully.'
+    errorDescription =
+      'Fingerprint captured successfully.'
   ): Promise<MFS100CaptureResult> {
+    if (!templateData || !templateData.trim()) {
+      return this.createCaptureError(
+        -2,
+        'Invalid biometric template.'
+      );
+    }
+
     const images =
-      await this.processFingerprintPreview(originalImage);
+      await this.processFingerprintPreview(
+        originalImage
+      );
 
     return {
       success: true,
       errorCode: 0,
       errorDescription,
       qualityScore,
+
+      // Never modify original biometric template.
       templateData,
 
-      // Enhanced UI image.
+      // Enhanced display image.
       previewImage: images.previewImage,
 
       // Original scanner image.
@@ -382,6 +452,7 @@ export class MFS100Service {
 
     const urlsToTry = [
       this.activeBaseUrl,
+
       ...this.candidateUrls.filter(
         url => url !== this.activeBaseUrl
       ),
@@ -389,7 +460,10 @@ export class MFS100Service {
 
     let lastError = '';
 
-    // 1. Try direct hardware connection.
+    // -----------------------------------------------
+    // 1. DIRECT MFS100 HARDWARE CONNECTION
+    // -----------------------------------------------
+
     for (const url of urlsToTry) {
       try {
         const data =
@@ -419,7 +493,7 @@ export class MFS100Service {
           );
         }
 
-        // Keep original biometric template unchanged.
+        // Original biometric template.
         const templateData =
           data.IsoTemplate ||
           data.AnsiTemplate ||
@@ -432,13 +506,13 @@ export class MFS100Service {
           );
         }
 
-        // Original scanner image.
+        // Original scanner bitmap.
         const rawBmp = data.BitmapData || '';
 
         const originalImage =
           this.normalizeBitmapData(rawBmp);
 
-        // Generate separate enhanced display preview.
+        // Create separate UI preview.
         return await this.createCaptureResult(
           templateData,
           Number(data.Quality || 0),
@@ -454,14 +528,16 @@ export class MFS100Service {
       }
     }
 
-    // 2. Direct browser connection failed.
-    // Try local backend bridge.
+    // -----------------------------------------------
+    // 2. BACKEND BRIDGE FALLBACK
+    // -----------------------------------------------
+
     try {
       const bridgeResult =
-        await fingerprintService.captureDevice(
+        (await fingerprintService.captureDevice(
           qualityThreshold,
           timeoutSeconds
-        );
+        )) as BridgeCaptureResponse;
 
       if (bridgeResult?.success) {
         const templateData =
@@ -474,16 +550,19 @@ export class MFS100Service {
           );
         }
 
-        // Do not modify the original bridge image.
+        // Prefer untouched original image when available.
         const originalImage =
-          bridgeResult.previewImage || undefined;
+          bridgeResult.originalPreviewImage ||
+          bridgeResult.previewImage ||
+          undefined;
 
         return await this.createCaptureResult(
           templateData,
           Number(bridgeResult.qualityScore || 0),
           originalImage,
           bridgeResult.rawBmp,
-          bridgeResult.deviceInfo || 'Mantra MFS100',
+          bridgeResult.deviceInfo ||
+            'Mantra MFS100',
           bridgeResult.errorDescription ||
             'Fingerprint captured successfully.'
         );
@@ -510,6 +589,10 @@ export class MFS100Service {
         bridgeError.message ||
         lastError;
     }
+
+    // -----------------------------------------------
+    // 3. FINAL ERROR
+    // -----------------------------------------------
 
     return this.createCaptureError(
       -1,

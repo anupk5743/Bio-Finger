@@ -948,6 +948,24 @@ export const StudentsPage: React.FC = () => {
                 </a>
               </div>
 
+              <div className="border-t pt-3">
+                <h4 className="text-xs font-bold text-slate-900">
+                  5. HTTPS on Vercel (SSL Permission)
+                </h4>
+
+                <p className="text-xs text-slate-600 mt-1 mb-2">
+                  When accessing from HTTPS, Chrome requires one-time permission for Mantra&apos;s local SSL certificate.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => mfs100Service.openCertPermissionTab()}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+                >
+                  Open MFS100 Certificate Permission Tab
+                </button>
+              </div>
+
             </div>
 
             <div className="pt-4 border-t flex items-center justify-between">
