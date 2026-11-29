@@ -88,7 +88,7 @@ export class AIFingerprintEnhancer {
         Math.floor(Math.sqrt(totalPixels / 12000))
       );
 
-      // 1. Convert original image to grayscale.
+      // 1. Grayscale luminance extraction & Polarity detection
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const index = y * width + x;
@@ -121,7 +121,7 @@ export class AIFingerprintEnhancer {
         }
       }
 
-      // 2. Detect image polarity.
+      // 2. Detect image polarity (scanner glass light vs dark)
       const borderMedian = this.percentile(
         [...borderSamples],
         50
@@ -137,67 +137,217 @@ export class AIFingerprintEnhancer {
         centerSamples.length > 0 &&
         borderMedian > centerMedian;
 
-      // 3. Find adaptive contrast limits.
-      const normalizedSamples = samples.map(value =>
-        invert ? 255 - value : value
-      );
-
-      const blackPoint = this.percentile(
-        normalizedSamples,
-        2
-      );
-
-      const whitePoint = this.percentile(
-        normalizedSamples,
-        98
-      );
-
-      const contrastRange = whitePoint - blackPoint;
-
-      // Avoid amplifying flat or invalid images.
-      if (contrastRange < 12) {
-        return dataUrl;
-      }
-
-      // 4. Adaptive contrast enhancement for student list display
-      // Produces crisp high-definition white ridges on pure black background (#000000)
+      // Normalized luminance array: ridges = high, valleys/glass = low
+      const normalized = new Float32Array(totalPixels);
       for (let i = 0; i < totalPixels; i++) {
-        const pixel = i * 4;
-
-        const originalValue = gray[i];
-
-        const value = invert
-          ? 255 - originalValue
-          : originalValue;
-
-        let normalized =
-          (value - blackPoint) / contrastRange;
-
-        normalized = Math.max(
-          0,
-          Math.min(1, normalized)
-        );
-
-        // Smooth S-curve: retain fine ridge details, suppress background noise
-        const enhanced =
-          normalized *
-          normalized *
-          (3 - 2 * normalized);
-
-        // Pure black background (#000000), bright white ridges (#FFFFFF)
-        const v = Math.round(enhanced * 255);
-
-        pixels[pixel] = v;
-        pixels[pixel + 1] = v;
-        pixels[pixel + 2] = v;
-        pixels[pixel + 3] = 255;
+        normalized[i] = invert ? (255 - gray[i]) : gray[i];
       }
 
-      // 5. Keep original sensor dimensions.
-      // Do not upscale or invent fingerprint details.
-      context.putImageData(imageData, 0, 0);
+      // 3. Fingerprint Foreground Segmentation Mask
+      // Discards all sensor glass smudge, dust, and border background artifacts
+      const mask = new Float32Array(totalPixels);
+      const blockSize = 8;
+      for (let by = 0; by < height; by += blockSize) {
+        for (let bx = 0; bx < width; bx += blockSize) {
+          let sum = 0;
+          let sumSq = 0;
+          let count = 0;
+          for (let dy = 0; dy < blockSize && by + dy < height; dy++) {
+            for (let dx = 0; dx < blockSize && bx + dx < width; dx++) {
+              const val = normalized[(by + dy) * width + (bx + dx)];
+              sum += val;
+              sumSq += val * val;
+              count++;
+            }
+          }
+          const mean = sum / count;
+          const variance = (sumSq / count) - (mean * mean);
+          const isForeground = variance > 22 && mean > 16;
 
-      return canvas.toDataURL('image/png');
+          for (let dy = 0; dy < blockSize && by + dy < height; dy++) {
+            for (let dx = 0; dx < blockSize && bx + dx < width; dx++) {
+              mask[(by + dy) * width + (bx + dx)] = isForeground ? 1 : 0;
+            }
+          }
+        }
+      }
+
+      // 4. Sobel Gradient & Local Ridge Orientation Field
+      // Measures precise physical angle theta along every ridge
+      const gx = new Float32Array(totalPixels);
+      const gy = new Float32Array(totalPixels);
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = y * width + x;
+          gx[idx] =
+            -normalized[(y - 1) * width + (x - 1)] + normalized[(y - 1) * width + (x + 1)]
+            - 2 * normalized[y * width + (x - 1)] + 2 * normalized[y * width + (x + 1)]
+            - normalized[(y + 1) * width + (x - 1)] + normalized[(y + 1) * width + (x + 1)];
+
+          gy[idx] =
+            -normalized[(y - 1) * width + (x - 1)] - 2 * normalized[(y - 1) * width + x] - normalized[(y - 1) * width + (x + 1)]
+            + normalized[(y + 1) * width + (x - 1)] + 2 * normalized[(y + 1) * width + x] + normalized[(y + 1) * width + (x + 1)];
+        }
+      }
+
+      const orientation = new Float32Array(totalPixels);
+      const radius = 3;
+      for (let y = radius; y < height - radius; y++) {
+        for (let x = radius; x < width - radius; x++) {
+          const idx = y * width + x;
+          if (mask[idx] === 0) continue;
+
+          let gxx = 0;
+          let gyy = 0;
+          let gxy = 0;
+
+          for (let dy = -radius; dy <= radius; dy++) {
+            for (let dx = -radius; dx <= radius; dx++) {
+              const sIdx = (y + dy) * width + (x + dx);
+              const xVal = gx[sIdx];
+              const yVal = gy[sIdx];
+              gxx += xVal * xVal;
+              gyy += yVal * yVal;
+              gxy += xVal * yVal;
+            }
+          }
+
+          const vx = 2 * gxy;
+          const vy = gxx - gyy;
+          orientation[idx] = 0.5 * Math.atan2(vx, vy) + Math.PI / 2;
+        }
+      }
+
+      // 5. Directional Coherent Ridge Filtering & Gap Reconstruction
+      // Filters along ridge angle theta to bridge broken lines and eliminate noise
+      const smoothedRidges = new Float32Array(totalPixels);
+      const filterLength = 4;
+      const kernel = [0.06, 0.12, 0.20, 0.24, 0.20, 0.12, 0.06];
+
+      for (let y = filterLength; y < height - filterLength; y++) {
+        for (let x = filterLength; x < width - filterLength; x++) {
+          const idx = y * width + x;
+          if (mask[idx] === 0) {
+            smoothedRidges[idx] = 0;
+            continue;
+          }
+
+          const angle = orientation[idx];
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+
+          // Sample along ridge path (connects broken lines, removes grain/blur)
+          let sumAlong = 0;
+          let weightAlong = 0;
+          for (let step = -3; step <= 3; step++) {
+            const sx = Math.round(x + step * cosA);
+            const sy = Math.round(y + step * sinA);
+            if (sx >= 0 && sx < width && sy >= 0 && sy < height) {
+              const w = kernel[step + 3];
+              sumAlong += normalized[sy * width + sx] * w;
+              weightAlong += w;
+            }
+          }
+
+          const valAlong = weightAlong > 0 ? (sumAlong / weightAlong) : normalized[idx];
+
+          // Sample orthogonal to ridge (maximizes ridge-to-valley sharpness)
+          const perpCos = -sinA;
+          const perpSin = cosA;
+          const perpStep = 2.0;
+          const p1x = Math.round(x + perpStep * perpCos);
+          const p1y = Math.round(y + perpStep * perpSin);
+          const p2x = Math.round(x - perpStep * perpCos);
+          const p2y = Math.round(y - perpStep * perpSin);
+
+          let valleyVal = 0;
+          let valleyCount = 0;
+          if (p1x >= 0 && p1x < width && p1y >= 0 && p1y < height) {
+            valleyVal += normalized[p1y * width + p1x];
+            valleyCount++;
+          }
+          if (p2x >= 0 && p2x < width && p2y >= 0 && p2y < height) {
+            valleyVal += normalized[p2y * width + p2x];
+            valleyCount++;
+          }
+          const avgValley = valleyCount > 0 ? (valleyVal / valleyCount) : valAlong;
+
+          // Unsharp sharpening: enhances line precision and sharpness
+          const sharpened = valAlong + 1.25 * (valAlong - avgValley);
+          smoothedRidges[idx] = sharpened;
+        }
+      }
+
+      // 6. Contrast Limits from Clean Ridge Samples
+      const foregroundSamples: number[] = [];
+      for (let i = 0; i < totalPixels; i++) {
+        if (mask[i] > 0) {
+          foregroundSamples.push(smoothedRidges[i]);
+        }
+      }
+
+      if (foregroundSamples.length < 50) return dataUrl;
+
+      const pLow = this.percentile(foregroundSamples, 15);
+      const pHigh = this.percentile(foregroundSamples, 88);
+      const pRange = Math.max(10, pHigh - pLow);
+
+      // 7. 2x Super-Resolution Rendering with Vector-like Smoothstep Curves
+      // Outputs ultra-sharp, crisp, clean white lines on pure pitch black (#000000)
+      const scale = 2;
+      const outWidth = width * scale;
+      const outHeight = height * scale;
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = outWidth;
+      outCanvas.height = outHeight;
+      const outCtx = outCanvas.getContext('2d');
+      if (!outCtx) return dataUrl;
+
+      const outImageData = outCtx.createImageData(outWidth, outHeight);
+      const outPixels = outImageData.data;
+
+      for (let oy = 0; oy < outHeight; oy++) {
+        const srcY = Math.min(height - 1, Math.max(0, oy / scale));
+        const y0 = Math.floor(srcY);
+        const y1 = Math.min(height - 1, y0 + 1);
+        const wy1 = srcY - y0;
+        const wy0 = 1 - wy1;
+
+        for (let ox = 0; ox < outWidth; ox++) {
+          const srcX = Math.min(width - 1, Math.max(0, ox / scale));
+          const x0 = Math.floor(srcX);
+          const x1 = Math.min(width - 1, x0 + 1);
+          const wx1 = srcX - x0;
+          const wx0 = 1 - wx1;
+
+          // Bilinear interpolation
+          const val =
+            wy0 * (wx0 * smoothedRidges[y0 * width + x0] + wx1 * smoothedRidges[y0 * width + x1]) +
+            wy1 * (wx0 * smoothedRidges[y1 * width + x0] + wx1 * smoothedRidges[y1 * width + x1]);
+
+          const m =
+            wy0 * (wx0 * mask[y0 * width + x0] + wx1 * mask[y0 * width + x1]) +
+            wy1 * (wx0 * mask[y1 * width + x0] + wx1 * mask[y1 * width + x1]);
+
+          let finalV = 0;
+          if (m > 0.08) {
+            const norm = Math.max(0, Math.min(1, (val - pLow) / pRange));
+            // Quintic smoothstep for smooth, vector-sharp edges with no jagged pixelation
+            const s = norm * norm * norm * (norm * (norm * 6 - 15) + 10);
+            finalV = Math.round(s * 255 * m);
+          }
+
+          const outIdx = (oy * outWidth + ox) * 4;
+          outPixels[outIdx] = finalV;     // Pure white lines (255) / Pure black (0)
+          outPixels[outIdx + 1] = finalV;
+          outPixels[outIdx + 2] = finalV;
+          outPixels[outIdx + 3] = 255;
+        }
+      }
+
+      outCtx.putImageData(outImageData, 0, 0);
+      return outCanvas.toDataURL('image/png');
     } catch (error) {
       console.error(
         'Fingerprint enhancement failed:',
