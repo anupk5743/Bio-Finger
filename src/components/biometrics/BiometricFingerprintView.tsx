@@ -45,7 +45,7 @@ export const FingerprintPattern: React.FC<
 
   return (
     <div
-      className={`${className} flex flex-col items-center justify-center rounded-xl bg-[#181b22] border border-[#2b303c] text-white p-2`}
+      className={`${className} flex flex-col items-center justify-center rounded-xl bg-[#353b4a] border border-[#2b303c] text-white p-2`}
     >
       <div className="w-full flex-1 flex items-center justify-center overflow-hidden">
         <img
@@ -153,7 +153,7 @@ export const BiometricFingerprintView: React.FC<
     <div className={`flex flex-col items-center mx-auto ${className}`}>
       <div
         onClick={onClick}
-        className={`relative ${containerDimension} rounded-xl bg-[#181b22] border border-[#2b303c] shadow-md flex items-center justify-center p-1 overflow-hidden ${
+        className={`relative ${containerDimension} rounded-xl bg-[#636a7c] border border-[#2b303c] shadow-md flex items-center justify-center p-1 overflow-hidden ${
           onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
         title={`${fingerIndex} - Quality ${qualityScore}%`}
