@@ -258,26 +258,36 @@ export const FingerprintScanCard: React.FC<
       <div className="w-full flex justify-center items-center py-2 min-h-[205px]">
 
         {isScanning ? (
-          <div className="relative w-24 h-32 flex items-center justify-center overflow-hidden">
-            <GradientFingerprintIcon className="w-24 h-32 opacity-80" />
+          <div className="flex flex-col items-center">
+            {/* Consistent Sized Scan Box */}
+            <div className="relative w-[160px] h-[184px] rounded-xl bg-[#242933] border border-[#373e4d] shadow-md flex items-center justify-center overflow-hidden">
+              <GradientFingerprintIcon className="w-24 h-32 opacity-80" />
+              <div className="absolute left-0 right-0 h-1 bg-rose-400 shadow-[0_0_12px_#f43f5e] animate-scan-laser" />
+            </div>
 
-            <div className="absolute left-0 right-0 h-1 bg-rose-400 shadow-[0_0_12px_#f43f5e] animate-scan-laser" />
+            {/* Status Indicator Below and Outside the Box */}
+            <div className="w-[160px] bg-[#242933]/95 py-1 px-2.5 rounded-lg flex items-center justify-center gap-2 border border-[#373e4d] mt-2 shadow-sm">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
+              <span className="text-xs font-bold text-indigo-300 font-mono tracking-wide">
+                Scanning...
+              </span>
+            </div>
           </div>
         ) : value ? (
           <div className="flex flex-col items-center">
-
-            <div className="w-[160px] h-[184px] rounded-xl bg-[#181b22] border border-[#2b303c] shadow-md p-1 overflow-hidden">
+            {/* Captured Fingerprint Box - Light Black */}
+            <div className="w-[160px] h-[184px] rounded-xl bg-[#242933] border border-[#373e4d] shadow-md p-1 overflow-hidden">
               <img
                 src={value.previewImage}
                 alt={`${label} fingerprint`}
-                className="block w-full h-full object-contain"
+                className="block w-full h-full object-contain mix-blend-screen"
                 draggable={false}
               />
             </div>
 
-            <div className="w-[160px] bg-[#181b22]/95 py-1 px-2 rounded-lg flex items-center justify-between border border-[#2b303c] mt-2">
-
-              <div className="flex items-center gap-1">
+            {/* Percentage & Quality Badge - Below and Outside the Box */}
+            <div className="w-[160px] bg-[#242933]/95 py-1 px-2.5 rounded-lg flex items-center justify-between border border-[#373e4d] mt-2 shadow-sm">
+              <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
 
                 <span className="text-xs font-bold text-emerald-400 font-mono">

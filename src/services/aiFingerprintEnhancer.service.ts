@@ -159,7 +159,8 @@ export class AIFingerprintEnhancer {
         return dataUrl;
       }
 
-      // 4. Adaptive grayscale and contrast enhancement.
+      // 4. Adaptive contrast enhancement with transparent background
+      // Ridges are crisp white, background is made completely transparent
       for (let i = 0; i < totalPixels; i++) {
         const pixel = i * 4;
 
@@ -177,26 +178,19 @@ export class AIFingerprintEnhancer {
           Math.min(1, normalized)
         );
 
-        // Gentle S-curve: retain fine ridge details.
-        const enhanced =
-          normalized *
-          normalized *
-          (3 - 2 * normalized);
+        // Remove background noise outside the finger; smooth ridge transition
+        let alpha = 0;
+        if (normalized > 0.05) {
+          const t = (normalized - 0.05) / 0.95;
+          const enhanced = t * t * (3 - 2 * t);
+          alpha = Math.round(Math.min(255, Math.max(0, enhanced * 255)));
+        }
 
-        // Light black background baseline (charcoal / soft black #181b22)
-        const bgR = 24;
-        const bgG = 27;
-        const bgB = 34;
-
-        // Smoothly blend from light black background to bright white ridges
-        const r = Math.round(bgR + (255 - bgR) * enhanced);
-        const g = Math.round(bgG + (255 - bgG) * enhanced);
-        const b = Math.round(bgB + (255 - bgB) * enhanced);
-
-        pixels[pixel] = r;
-        pixels[pixel + 1] = g;
-        pixels[pixel + 2] = b;
-        pixels[pixel + 3] = 255;
+        // Crisp white ridges, transparent background (no harsh black image box)
+        pixels[pixel] = 255;
+        pixels[pixel + 1] = 255;
+        pixels[pixel + 2] = 255;
+        pixels[pixel + 3] = alpha;
       }
 
       // 5. Keep original sensor dimensions.

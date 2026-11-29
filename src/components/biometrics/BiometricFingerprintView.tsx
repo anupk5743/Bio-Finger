@@ -45,13 +45,13 @@ export const FingerprintPattern: React.FC<
 
   return (
     <div
-      className={`${className} flex flex-col items-center justify-center rounded-xl bg-[#353b4a] border border-[#2b303c] text-white p-2`}
+      className={`${className} flex flex-col items-center justify-center rounded-xl bg-[#242933] border border-[#373e4d] text-white p-2`}
     >
       <div className="w-full flex-1 flex items-center justify-center overflow-hidden">
         <img
           src={imageSource}
           alt={type}
-          className="w-full h-full object-contain"
+          className="w-full h-full object-contain mix-blend-screen"
           draggable={false}
         />
       </div>
@@ -151,9 +151,10 @@ export const BiometricFingerprintView: React.FC<
 
   return (
     <div className={`flex flex-col items-center mx-auto ${className}`}>
+      {/* Fingerprint Image Box - Light Black */}
       <div
         onClick={onClick}
-        className={`relative ${containerDimension} rounded-xl bg-[#636a7c] border border-[#2b303c] shadow-md flex items-center justify-center p-1 overflow-hidden ${
+        className={`relative ${containerDimension} rounded-xl bg-[#242933] border border-[#373e4d] shadow-md flex items-center justify-center p-1 overflow-hidden ${
           onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
         title={`${fingerIndex} - Quality ${qualityScore}%`}
@@ -161,14 +162,15 @@ export const BiometricFingerprintView: React.FC<
         <img
           src={imageSource}
           alt={fingerIndex}
-          className="block w-full h-full object-contain"
+          className="block w-full h-full object-contain mix-blend-screen"
           draggable={false}
         />
       </div>
 
+      {/* Percentage & Quality Badge - Below and Outside the Box */}
       {showQualityBadge && (
-        <div className="w-[160px] bg-[#6f737c]/95 py-1 px-2 rounded-lg flex items-center justify-between border border-[#2b303c] mt-2">
-          <div className="flex items-center gap-1">
+        <div className="w-[160px] bg-[#242933]/95 py-1 px-2.5 rounded-lg flex items-center justify-between border border-[#373e4d] mt-2 shadow-sm">
+          <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
 
             <span className="text-xs font-bold text-emerald-400 font-mono">
