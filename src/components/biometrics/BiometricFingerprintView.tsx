@@ -167,7 +167,7 @@ export const BiometricFingerprintView: React.FC<
       </div>
 
       {showQualityBadge && (
-        <div className="w-[160px] bg-[#181b22]/95 py-1 px-2 rounded-lg flex items-center justify-between border border-[#2b303c] mt-2">
+        <div className="w-[160px] bg-[#6f737c]/95 py-1 px-2 rounded-lg flex items-center justify-between border border-[#2b303c] mt-2">
           <div className="flex items-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
 
