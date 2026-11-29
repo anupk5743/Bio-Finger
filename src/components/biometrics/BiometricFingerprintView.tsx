@@ -111,9 +111,9 @@ export const BiometricFingerprintView: React.FC<
   className = '',
 }) => {
   const sizeClasses = {
-    sm: 'w-[112px] h-[130px]',
-    md: 'w-[160px] h-[184px]',
-    lg: 'w-[220px] h-[252px]',
+    sm: 'w-[96px] h-[118px]',
+    md: 'w-[106px] h-[128px]',
+    lg: 'w-[150px] h-[184px]',
   };
 
   const containerDimension = sizeClasses[size];
@@ -154,7 +154,7 @@ export const BiometricFingerprintView: React.FC<
       {/* Fingerprint Image Box - Black Background (Matching Image 2 in Students List) */}
       <div
         onClick={onClick}
-        className={`relative ${containerDimension} rounded-xl bg-black border border-slate-800 shadow-md flex items-center justify-center p-1 overflow-hidden ${
+        className={`relative ${containerDimension} rounded-xl bg-black border border-slate-800 shadow-md flex items-center justify-center p-0.5 overflow-hidden ${
           onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
         title={`${fingerIndex} - Quality ${qualityScore}%`}
@@ -162,7 +162,7 @@ export const BiometricFingerprintView: React.FC<
         <img
           src={imageSource}
           alt={fingerIndex}
-          className="block w-full h-full object-contain"
+          className="block w-full h-full object-cover rounded-[10px]"
           draggable={false}
         />
       </div>

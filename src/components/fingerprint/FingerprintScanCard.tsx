@@ -261,24 +261,26 @@ export const FingerprintScanCard: React.FC<
       <div className="w-full flex justify-center items-center py-2 min-h-[205px]">
 
         {isScanning ? (
-          <div className="relative w-28 h-36 flex items-center justify-center overflow-hidden">
-            <GradientFingerprintIcon className="w-24 h-32 opacity-80" />
+          <div className="relative w-[140px] h-[175px] flex items-center justify-center overflow-hidden">
+            <GradientFingerprintIcon className="w-28 h-36 opacity-80" />
             <div className="absolute left-0 right-0 h-1 bg-rose-400 shadow-[0_0_12px_#f43f5e] animate-scan-laser" />
           </div>
         ) : value ? (
           <div className="flex flex-col items-center justify-center">
-            {/* Original raw capture finger - Clean on white card with NO dark background (matching Image 1) */}
-            <div className="w-28 h-36 flex items-center justify-center p-1">
+            {/* Original raw capture finger - Clean on white card with proper box sizing (matching Image 1) */}
+            <div className="w-[140px] h-[175px] flex items-center justify-center p-1">
               <img
                 src={value.originalPreviewImage || value.previewImage}
                 alt={`${label} fingerprint`}
-                className="block max-w-full max-h-full object-contain"
+                className="block w-full h-full object-contain"
                 draggable={false}
               />
             </div>
           </div>
         ) : (
-          <GradientFingerprintIcon className="w-24 h-32" />
+          <div className="w-[140px] h-[175px] flex items-center justify-center">
+            <GradientFingerprintIcon className="w-28 h-36" />
+          </div>
         )}
 
       </div>

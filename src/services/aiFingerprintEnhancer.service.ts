@@ -292,11 +292,58 @@ export class AIFingerprintEnhancer {
       const pHigh = this.percentile(foregroundSamples, 88);
       const pRange = Math.max(10, pHigh - pLow);
 
+      // Find tight bounding box of the finger so it FULL FILLS the card
+      let minX = width;
+      let maxX = 0;
+      let minY = height;
+      let maxY = 0;
+      let fgCount = 0;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          if (mask[y * width + x] > 0) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            fgCount++;
+          }
+        }
+      }
+
+      // Calculate tight framing matching standard 3:4 card aspect ratio
+      const targetAspect = 0.8;
+      let srcStartX = 0;
+      let srcStartY = 0;
+      let srcW = width;
+      let srcH = height;
+
+      if (fgCount > 200 && maxX > minX && maxY > minY) {
+        const rawW = maxX - minX;
+        const rawH = maxY - minY;
+        const cX = (minX + maxX) / 2;
+        const cY = (minY + maxY) / 2;
+
+        let frameW = rawW * 1.04;
+        let frameH = rawH * 1.04;
+
+        if (frameW / frameH > targetAspect) {
+          frameH = frameW / targetAspect;
+        } else {
+          frameW = frameH * targetAspect;
+        }
+
+        srcStartX = Math.max(0, Math.min(width - frameW, cX - frameW / 2));
+        srcStartY = Math.max(0, Math.min(height - frameH, cY - frameH / 2));
+        srcW = Math.min(width - srcStartX, frameW);
+        srcH = Math.min(height - srcStartY, frameH);
+      }
+
       // 7. 2x Super-Resolution Rendering with Vector-like Smoothstep Curves
-      // Outputs ultra-sharp, crisp, clean white lines on pure pitch black (#000000)
+      // Full-fills the output canvas edge-to-edge
       const scale = 2;
-      const outWidth = width * scale;
-      const outHeight = height * scale;
+      const outWidth = Math.round(srcW * scale);
+      const outHeight = Math.round(srcH * scale);
 
       const outCanvas = document.createElement('canvas');
       outCanvas.width = outWidth;
@@ -308,14 +355,14 @@ export class AIFingerprintEnhancer {
       const outPixels = outImageData.data;
 
       for (let oy = 0; oy < outHeight; oy++) {
-        const srcY = Math.min(height - 1, Math.max(0, oy / scale));
+        const srcY = Math.min(height - 1, Math.max(0, srcStartY + (oy / outHeight) * srcH));
         const y0 = Math.floor(srcY);
         const y1 = Math.min(height - 1, y0 + 1);
         const wy1 = srcY - y0;
         const wy0 = 1 - wy1;
 
         for (let ox = 0; ox < outWidth; ox++) {
-          const srcX = Math.min(width - 1, Math.max(0, ox / scale));
+          const srcX = Math.min(width - 1, Math.max(0, srcStartX + (ox / outWidth) * srcW));
           const x0 = Math.floor(srcX);
           const x1 = Math.min(width - 1, x0 + 1);
           const wx1 = srcX - x0;
