@@ -266,7 +266,7 @@ export const FingerprintScanCard: React.FC<
         ) : value ? (
           <div className="flex flex-col items-center">
 
-            <div className="w-[160px] h-[184px] rounded-xl bg-black border border-slate-800 shadow-md p-1 overflow-hidden">
+            <div className="w-[160px] h-[184px] rounded-xl bg-[#181b22] border border-[#2b303c] shadow-md p-1 overflow-hidden">
               <img
                 src={value.previewImage}
                 alt={`${label} fingerprint`}
@@ -275,7 +275,7 @@ export const FingerprintScanCard: React.FC<
               />
             </div>
 
-            <div className="w-[160px] bg-black/95 py-1 px-2 rounded-lg flex items-center justify-between border border-slate-800 mt-2">
+            <div className="w-[160px] bg-[#181b22]/95 py-1 px-2 rounded-lg flex items-center justify-between border border-[#2b303c] mt-2">
 
               <div className="flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />

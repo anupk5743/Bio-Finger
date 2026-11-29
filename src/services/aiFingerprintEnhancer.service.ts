@@ -183,14 +183,19 @@ export class AIFingerprintEnhancer {
           normalized *
           (3 - 2 * normalized);
 
-        const output = Math.round(enhanced * 255);
+        // Light black background baseline (charcoal / soft black #181b22)
+        const bgR = 24;
+        const bgG = 27;
+        const bgB = 34;
 
-        // Suppress very weak background noise only.
-        const finalValue = output < 7 ? 0 : output;
+        // Smoothly blend from light black background to bright white ridges
+        const r = Math.round(bgR + (255 - bgR) * enhanced);
+        const g = Math.round(bgG + (255 - bgG) * enhanced);
+        const b = Math.round(bgB + (255 - bgB) * enhanced);
 
-        pixels[pixel] = finalValue;
-        pixels[pixel + 1] = finalValue;
-        pixels[pixel + 2] = finalValue;
+        pixels[pixel] = r;
+        pixels[pixel + 1] = g;
+        pixels[pixel + 2] = b;
         pixels[pixel + 3] = 255;
       }
 
