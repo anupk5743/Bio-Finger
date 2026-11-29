@@ -17,6 +17,7 @@ export interface FingerprintData {
   deviceModel: string;
   scannedAt: string;
   previewImage: string;
+  originalPreviewImage?: string;
 }
 
 interface FingerprintScanCardProps {
@@ -188,8 +189,10 @@ export const FingerprintScanCard: React.FC<
         deviceModel: 'Mantra MFS100',
         scannedAt: new Date().toISOString(),
 
-        // Already enhanced in mfs100.service.ts.
+        // Enhanced image for saving / student list display
         previewImage: result.previewImage,
+        // Raw original scanner capture for display in registration card (matching Image 1)
+        originalPreviewImage: result.originalPreviewImage || result.previewImage,
       };
 
       onChange(fingerprintData);
@@ -258,47 +261,20 @@ export const FingerprintScanCard: React.FC<
       <div className="w-full flex justify-center items-center py-2 min-h-[205px]">
 
         {isScanning ? (
-          <div className="flex flex-col items-center">
-            {/* Consistent Sized Scan Box */}
-            <div className="relative w-[160px] h-[184px] rounded-xl bg-[#242933] border border-[#373e4d] shadow-md flex items-center justify-center overflow-hidden">
-              <GradientFingerprintIcon className="w-24 h-32 opacity-80" />
-              <div className="absolute left-0 right-0 h-1 bg-rose-400 shadow-[0_0_12px_#f43f5e] animate-scan-laser" />
-            </div>
-
-            {/* Status Indicator Below and Outside the Box */}
-            <div className="w-[160px] bg-[#242933]/95 py-1 px-2.5 rounded-lg flex items-center justify-center gap-2 border border-[#373e4d] mt-2 shadow-sm">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-400" />
-              <span className="text-xs font-bold text-indigo-300 font-mono tracking-wide">
-                Scanning...
-              </span>
-            </div>
+          <div className="relative w-28 h-36 flex items-center justify-center overflow-hidden">
+            <GradientFingerprintIcon className="w-24 h-32 opacity-80" />
+            <div className="absolute left-0 right-0 h-1 bg-rose-400 shadow-[0_0_12px_#f43f5e] animate-scan-laser" />
           </div>
         ) : value ? (
-          <div className="flex flex-col items-center">
-            {/* Captured Fingerprint Box - Light Black */}
-            <div className="w-[160px] h-[184px] rounded-xl bg-[#242933] border border-[#373e4d] shadow-md p-1 overflow-hidden">
+          <div className="flex flex-col items-center justify-center">
+            {/* Original raw capture finger - Clean on white card with NO dark background (matching Image 1) */}
+            <div className="w-28 h-36 flex items-center justify-center p-1">
               <img
-                src={value.previewImage}
+                src={value.originalPreviewImage || value.previewImage}
                 alt={`${label} fingerprint`}
-                className="block w-full h-full object-contain mix-blend-screen"
+                className="block max-w-full max-h-full object-contain"
                 draggable={false}
               />
-            </div>
-
-            {/* Percentage & Quality Badge - Below and Outside the Box */}
-            <div className="w-[160px] bg-[#242933]/95 py-1 px-2.5 rounded-lg flex items-center justify-between border border-[#373e4d] mt-2 shadow-sm">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-
-                <span className="text-xs font-bold text-emerald-400 font-mono">
-                  {value.qualityScore}%
-                </span>
-              </div>
-
-              <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700">
-                <Sparkles className="w-3 h-3" />
-                HD
-              </span>
             </div>
           </div>
         ) : (
@@ -312,9 +288,7 @@ export const FingerprintScanCard: React.FC<
       </h3>
 
       <p className="text-xs text-slate-500 mt-1 mb-4 leading-relaxed">
-        {value
-          ? `Fingerprint captured. Quality: ${value.qualityScore}%`
-          : 'Place your finger on the scanner to capture.'}
+        Capture the fingerprint by clicking the button below.
       </p>
 
       <div className="w-full flex flex-col items-center justify-center gap-1.5">
@@ -333,7 +307,7 @@ export const FingerprintScanCard: React.FC<
             type="button"
             disabled={isReadOnly}
             onClick={handleClear}
-            className="w-full py-2.5 rounded-xl font-bold text-sm text-white bg-rose-500 hover:bg-rose-600 disabled:opacity-50"
+            className="w-full py-2.5 rounded-xl font-bold text-sm text-white bg-[#f43f5e] hover:bg-[#e11d48] transition-colors disabled:opacity-50"
           >
             CLEAR
           </button>

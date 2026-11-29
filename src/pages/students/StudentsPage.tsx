@@ -46,6 +46,7 @@ import {
   FingerprintData,
 } from '../../components/fingerprint/FingerprintScanCard';
 
+import { AIFingerprintEnhancer } from '../../services/aiFingerprintEnhancer.service';
 import { BiometricFingerprintView } from '../../components/biometrics/BiometricFingerprintView';
 import { StudentDetailsView } from './StudentDetailsView';
 
@@ -353,7 +354,7 @@ export const StudentsPage: React.FC = () => {
   // COLLECT NEWLY CAPTURED FINGERPRINTS
   // --------------------------------------------------
 
-  const getFingerprintsToSave = (): StudentFingerprint[] => {
+  const getFingerprintsToSave = async (): Promise<StudentFingerprint[]> => {
     const fingerprints: FingerprintData[] = [
       finger1,
       finger2,
@@ -363,8 +364,9 @@ export const StudentsPage: React.FC = () => {
     );
 
     const receivedIndexes = new Set<string>();
+    const processedList: StudentFingerprint[] = [];
 
-    return fingerprints.map((finger) => {
+    for (const finger of fingerprints) {
       if (
         !finger.biometricData ||
         typeof finger.biometricData !== 'string' ||
@@ -402,15 +404,29 @@ export const StudentsPage: React.FC = () => {
 
       receivedIndexes.add(finger.fingerIndex);
 
-      return {
+      // Improve / enhance the raw captured finger into HD white ridges on black background for student list
+      let finalPreviewImage = finger.previewImage;
+      const sourceImage = finger.originalPreviewImage || finger.previewImage;
+      if (sourceImage) {
+        try {
+          finalPreviewImage = await AIFingerprintEnhancer.enhance(sourceImage);
+        } catch (err) {
+          console.warn('AI Fingerprint enhancement fallback:', err);
+          finalPreviewImage = finger.previewImage;
+        }
+      }
+
+      processedList.push({
         fingerIndex: finger.fingerIndex,
         biometricData: finger.biometricData,
         qualityScore: finger.qualityScore,
         deviceModel: finger.deviceModel,
         scannedAt: finger.scannedAt,
-        previewImage: finger.previewImage,
-      };
-    });
+        previewImage: finalPreviewImage,
+      });
+    }
+
+    return processedList;
   };
 
   // --------------------------------------------------
@@ -419,7 +435,7 @@ export const StudentsPage: React.FC = () => {
 
   const handleFormSubmit = async (data: StudentFormData) => {
     try {
-      const fingerprintsToSave = getFingerprintsToSave();
+      const fingerprintsToSave = await getFingerprintsToSave();
 
       if (editingStudent) {
         const updatePayload: UpdateStudentPayload = {
