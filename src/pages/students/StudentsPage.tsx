@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   RefreshCw,
   ArrowLeft,
+  X,
 } from 'lucide-react';
 
 import { useForm } from 'react-hook-form';
@@ -117,8 +118,20 @@ export const StudentsPage: React.FC = () => {
   const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
 
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [activeMenuStudent, setActiveMenuStudent] = useState<Student | null>(null);
 
   const navigate = useNavigate();
+
+  // Close desktop action menu on outside click
+  useEffect(() => {
+    const handleGlobalClick = () => {
+      setActiveMenuId(null);
+    };
+    if (activeMenuId) {
+      document.addEventListener('click', handleGlobalClick);
+      return () => document.removeEventListener('click', handleGlobalClick);
+    }
+  }, [activeMenuId]);
 
   const { id: routeStudentId } = useParams<{ id?: string }>();
 
@@ -788,63 +801,81 @@ export const StudentsPage: React.FC = () => {
 
                     {/* ACTION MENU */}
 
-                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-right relative min-w-[60px]">
+                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-center sm:text-right relative min-w-[70px] sm:min-w-[80px]">
 
                       <button
                         type="button"
-                        onClick={() =>
-                          setActiveMenuId(
-                            activeMenuId === student.id
-                              ? null
-                              : student.id
-                          )
-                        }
-                        className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (activeMenuStudent?.id === student.id || activeMenuId === student.id) {
+                            setActiveMenuStudent(null);
+                            setActiveMenuId(null);
+                          } else {
+                            setActiveMenuStudent(student);
+                            setActiveMenuId(student.id);
+                          }
+                        }}
+                        className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 active:bg-slate-200 transition-colors inline-flex items-center justify-center"
+                        title="Actions"
+                        aria-label="Actions"
                       >
-                        <MoreVertical className="w-4 h-4" />
+                        <MoreVertical className="w-5 h-5 sm:w-4 sm:h-4" />
                       </button>
 
+                      {/* Desktop Dropdown Menu (hidden on mobile to prevent table overflow clipping) */}
                       {activeMenuId === student.id && (
 
-                        <div className="absolute right-6 mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-20 text-left">
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="hidden sm:block absolute right-4 top-full mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-30 text-left animate-fadeIn"
+                        >
 
                           {/* VIEW */}
 
                           <button
                             type="button"
-                            onClick={() => {
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setActiveMenuId(null);
+                              setActiveMenuStudent(null);
                               navigate(`/students/${student.id}`);
                             }}
-                            className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                            className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            View
+                            <Eye className="w-3.5 h-3.5 text-indigo-500" />
+                            <span>View</span>
                           </button>
 
                           {/* EDIT */}
 
                           <button
                             type="button"
-                            onClick={() => handleOpenEdit(student)}
-                            className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setActiveMenuId(null);
+                              setActiveMenuStudent(null);
+                              handleOpenEdit(student);
+                            }}
+                            className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors"
                           >
-                            <Edit className="w-3.5 h-3.5" />
-                            Edit
+                            <Edit className="w-3.5 h-3.5 text-amber-500" />
+                            <span>Edit</span>
                           </button>
 
                           {/* DELETE */}
 
                           <button
                             type="button"
-                            onClick={() => {
-                              setDeletingStudent(student);
+                            onClick={(e) => {
+                              e.stopPropagation();
                               setActiveMenuId(null);
+                              setActiveMenuStudent(null);
+                              setDeletingStudent(student);
                             }}
-                            className="w-full px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100"
+                            className="w-full px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Delete
+                            <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                            <span>Delete</span>
                           </button>
 
                         </div>
@@ -1281,6 +1312,112 @@ export const StudentsPage: React.FC = () => {
         )}
 
       </SlideOver>
+
+      {/* MOBILE ACTION BOTTOM SHEET (View, Edit, Delete for phones - Never clipped by table scroll) */}
+      {activeMenuStudent && (
+        <div className="sm:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-fadeIn"
+            onClick={() => {
+              setActiveMenuStudent(null);
+              setActiveMenuId(null);
+            }}
+          />
+
+          {/* Action Sheet Card */}
+          <div className="relative bg-white rounded-t-3xl shadow-2xl p-5 border-t border-slate-200 z-10 animate-slideUp">
+            {/* Grab Bar */}
+            <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4" />
+
+            {/* Header: Student Name & Batch */}
+            <div className="flex items-start justify-between pb-3.5 border-b border-slate-100 mb-4">
+              <div>
+                <p className="text-base font-bold text-slate-900 leading-tight">
+                  {activeMenuStudent.firstName} {activeMenuStudent.lastName}
+                </p>
+                <p className="text-xs font-mono text-slate-500 mt-1">
+                  {activeMenuStudent.mobileNumber} • {activeMenuStudent.batchName}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveMenuStudent(null);
+                  setActiveMenuId(null);
+                }}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Actions: View, Edit, Delete */}
+            <div className="space-y-2.5">
+              {/* VIEW */}
+              <button
+                type="button"
+                onClick={() => {
+                  const s = activeMenuStudent;
+                  setActiveMenuStudent(null);
+                  setActiveMenuId(null);
+                  navigate(`/students/${s.id}`);
+                }}
+                className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-slate-800 bg-slate-50 active:bg-slate-100 flex items-center gap-3 transition-colors text-left"
+              >
+                <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">
+                  <Eye className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900">View Student Details</p>
+                  <p className="text-xs text-slate-400 font-normal">View verified biometric fingerprints and profile</p>
+                </div>
+              </button>
+
+              {/* EDIT */}
+              <button
+                type="button"
+                onClick={() => {
+                  const s = activeMenuStudent;
+                  setActiveMenuStudent(null);
+                  setActiveMenuId(null);
+                  handleOpenEdit(s);
+                }}
+                className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-slate-800 bg-slate-50 active:bg-slate-100 flex items-center gap-3 transition-colors text-left"
+              >
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                  <Edit className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-bold text-slate-900">Edit Student</p>
+                  <p className="text-xs text-slate-400 font-normal">Update student name, mobile or batch</p>
+                </div>
+              </button>
+
+              {/* DELETE */}
+              <button
+                type="button"
+                onClick={() => {
+                  const s = activeMenuStudent;
+                  setActiveMenuStudent(null);
+                  setActiveMenuId(null);
+                  setDeletingStudent(s);
+                }}
+                className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 active:bg-rose-100 flex items-center gap-3 transition-colors text-left"
+              >
+                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                  <Trash2 className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <p className="font-bold text-rose-700">Delete Student</p>
+                  <p className="text-xs text-rose-400 font-normal">Permanently remove student record</p>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* DELETE CONFIRMATION */}
 
