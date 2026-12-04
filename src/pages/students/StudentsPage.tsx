@@ -614,6 +614,13 @@ export const StudentsPage: React.FC = () => {
     }
   };
 
+  const handleViewStudent = (student: Student) => {
+    setActiveMenuId(null);
+    setActiveMenuStudent(null);
+    setViewingStudent(student);
+    navigate(`/students/${student.id}`);
+  };
+
   // --------------------------------------------------
   // STUDENT DETAILS VIEW
   // --------------------------------------------------
@@ -659,9 +666,9 @@ export const StudentsPage: React.FC = () => {
                 setSelectedBatch(e.target.value);
                 setCurrentPage(1);
               }}
-              className="hidden sm:block px-4 py-3 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white min-w-[170px]"
+              className="hidden sm:block px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white min-w-[165px]"
             >
-              <option value="">Select Batch (All)</option>
+              <option value="">Select Batch</option>
 
               {batches.map((batch) => (
                 <option key={batch.id} value={batch.id}>
@@ -672,7 +679,7 @@ export const StudentsPage: React.FC = () => {
 
             {/* SEARCH - Full width on mobile as in video frame */}
 
-            <div className="relative w-full sm:w-auto sm:flex-initial sm:min-w-[240px]">
+            <div className="relative w-full sm:w-auto sm:flex-initial sm:min-w-[230px]">
 
               <input
                 type="text"
@@ -681,8 +688,8 @@ export const StudentsPage: React.FC = () => {
                   setSearch(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search Student..."
-                className="w-full pl-4 pr-10 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f9]/20 focus:border-[#5b52f9]"
+                placeholder="Search Student"
+                className="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5b52f9]/20 focus:border-[#5b52f9]"
               />
 
               <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -694,7 +701,7 @@ export const StudentsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenDownloadModal}
-              className="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Download className="w-4 h-4" />
               <span>DOWNLOAD</span>
@@ -705,7 +712,7 @@ export const StudentsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenAdd}
-              className="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Plus className="w-4 h-4" />
               <span>ADD</span>
@@ -731,16 +738,16 @@ export const StudentsPage: React.FC = () => {
             <table className="w-full text-left text-sm whitespace-nowrap">
 
               <thead>
-                <tr className="border-b border-slate-100 text-slate-500 uppercase text-xs bg-slate-50/50">
+                <tr className="border-b border-slate-100 text-slate-500 uppercase text-xs font-semibold bg-slate-50/70">
 
-                  <th className="py-4 px-3 sm:px-6 min-w-[50px]">S.NO</th>
-                  <th className="py-4 px-3 sm:px-6 min-w-[140px]">NAME</th>
-                  <th className="py-4 px-3 sm:px-6 min-w-[110px]">BATCH</th>
-                  <th className="py-4 px-3 sm:px-6 min-w-[90px]">STATUS</th>
-                  <th className="py-2.5 sm:py-4 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">FINGER 1</th>
-                  <th className="py-2.5 sm:py-4 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">FINGER 2</th>
-                  <th className="py-2.5 sm:py-4 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">FINGER 3</th>
-                  <th className="py-4 px-3 sm:px-6 text-right min-w-[60px]">ACTION</th>
+                  <th className="py-3.5 px-4 sm:px-6 min-w-[55px]">S.NO</th>
+                  <th className="py-3.5 px-4 sm:px-6 min-w-[150px]">NAME</th>
+                  <th className="py-3.5 px-4 sm:px-6 min-w-[125px]">BATCH</th>
+                  <th className="py-3.5 px-4 sm:px-6 min-w-[95px]">STATUS</th>
+                  <th className="py-3 sm:py-3.5 px-2 text-center min-w-[90px] sm:min-w-[120px] w-[90px] sm:w-[120px]">FINGER 1</th>
+                  <th className="py-3 sm:py-3.5 px-2 text-center min-w-[90px] sm:min-w-[120px] w-[90px] sm:w-[120px]">FINGER 2</th>
+                  <th className="py-3 sm:py-3.5 px-2 text-center min-w-[90px] sm:min-w-[120px] w-[90px] sm:w-[120px]">FINGER 3</th>
+                  <th className="py-3.5 px-4 sm:px-6 text-center min-w-[70px] sm:min-w-[85px]">ACTION</th>
 
                 </tr>
               </thead>
@@ -751,24 +758,24 @@ export const StudentsPage: React.FC = () => {
 
                   <tr
                     key={student.id}
-                    className="hover:bg-slate-50/60"
+                    className="hover:bg-slate-50/60 transition-colors"
                   >
 
                     {/* SERIAL NUMBER */}
 
-                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-slate-500 font-semibold min-w-[50px]">
+                    <td className="py-3 px-4 sm:px-6 text-slate-600 font-medium min-w-[55px]">
                       {(currentPage - 1) * 10 + idx + 1}
                     </td>
 
                     {/* STUDENT NAME */}
 
-                    <td className="py-3 sm:py-4 px-3 sm:px-6 min-w-[140px]">
+                    <td className="py-3 px-4 sm:px-6 min-w-[150px]">
 
-                      <div className="font-bold text-slate-900">
+                      <div className="font-semibold text-slate-800">
                         {student.firstName} {student.lastName}
                       </div>
 
-                      <div className="text-xs text-slate-500 font-mono mt-0.5">
+                      <div className="text-xs text-slate-500 mt-0.5">
                         {student.mobileNumber}
                       </div>
 
@@ -776,18 +783,18 @@ export const StudentsPage: React.FC = () => {
 
                     {/* BATCH */}
 
-                    <td className="py-3 sm:py-4 px-3 sm:px-6 font-mono text-slate-800 min-w-[110px]">
+                    <td className="py-3 px-4 sm:px-6 text-slate-700 min-w-[125px]">
                       {student.batchName}
                     </td>
 
                     {/* STATUS */}
 
-                    <td className="py-3 sm:py-4 px-3 sm:px-6 min-w-[90px]">
+                    <td className="py-3 px-4 sm:px-6 min-w-[95px]">
                       <StatusBadge status={student.status} />
                     </td>
 
                     {/* FINGER 1 */}
-                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">
+                    <td className="py-2.5 px-2 text-center min-w-[90px] sm:min-w-[120px] w-[90px] sm:w-[120px]">
                       <BiometricFingerprintView
                         fingerIndex="FINGER_1"
                         isEnrolled={!!student.finger1?.isEnrolled}
@@ -796,12 +803,12 @@ export const StudentsPage: React.FC = () => {
                         seed={`${student.id || student.mobileNumber}_FINGER_1`}
                         showQualityBadge={false}
                         size="md"
-                        onClick={() => navigate(`/students/${student.id}`)}
+                        onClick={() => handleViewStudent(student)}
                       />
                     </td>
 
                     {/* FINGER 2 */}
-                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">
+                    <td className="py-2.5 px-2 text-center min-w-[90px] sm:min-w-[120px] w-[90px] sm:w-[120px]">
                       <BiometricFingerprintView
                         fingerIndex="FINGER_2"
                         isEnrolled={!!student.finger2?.isEnrolled}
@@ -810,12 +817,12 @@ export const StudentsPage: React.FC = () => {
                         seed={`${student.id || student.mobileNumber}_FINGER_2`}
                         showQualityBadge={false}
                         size="md"
-                        onClick={() => navigate(`/students/${student.id}`)}
+                        onClick={() => handleViewStudent(student)}
                       />
                     </td>
 
                     {/* FINGER 3 */}
-                    <td className="py-2.5 sm:py-3 px-1 sm:px-2 text-center min-w-[85px] sm:min-w-[150px] w-[85px] sm:w-[152px]">
+                    <td className="py-2.5 px-2 text-center min-w-[90px] sm:min-w-[120px] w-[90px] sm:w-[120px]">
                       <BiometricFingerprintView
                         fingerIndex="FINGER_3"
                         isEnrolled={!!student.finger3?.isEnrolled}
@@ -824,13 +831,13 @@ export const StudentsPage: React.FC = () => {
                         seed={`${student.id || student.mobileNumber}_FINGER_3`}
                         showQualityBadge={false}
                         size="md"
-                        onClick={() => navigate(`/students/${student.id}`)}
+                        onClick={() => handleViewStudent(student)}
                       />
                     </td>
 
                     {/* ACTION MENU */}
 
-                    <td className="py-3 sm:py-4 px-3 sm:px-6 text-center sm:text-right relative min-w-[70px] sm:min-w-[80px]">
+                    <td className="py-3 px-4 sm:px-6 text-center relative min-w-[70px] sm:min-w-[85px]">
 
                       <button
                         type="button"
@@ -856,7 +863,11 @@ export const StudentsPage: React.FC = () => {
 
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="hidden sm:block absolute right-4 top-full mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-30 text-left animate-fadeIn"
+                          className={`hidden sm:block absolute right-6 ${
+                            idx >= students.length - 2 && students.length > 2
+                              ? 'bottom-full mb-1'
+                              : 'top-full mt-1'
+                          } w-44 bg-white rounded-xl shadow-xl border border-slate-100 py-1.5 z-30 text-left animate-fadeIn`}
                         >
 
                           {/* VIEW */}
@@ -865,9 +876,7 @@ export const StudentsPage: React.FC = () => {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setActiveMenuId(null);
-                              setActiveMenuStudent(null);
-                              navigate(`/students/${student.id}`);
+                              handleViewStudent(student);
                             }}
                             className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors"
                           >
@@ -1387,12 +1396,7 @@ export const StudentsPage: React.FC = () => {
               {/* VIEW */}
               <button
                 type="button"
-                onClick={() => {
-                  const s = activeMenuStudent;
-                  setActiveMenuStudent(null);
-                  setActiveMenuId(null);
-                  navigate(`/students/${s.id}`);
-                }}
+                onClick={() => handleViewStudent(activeMenuStudent)}
                 className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-slate-800 bg-slate-50 active:bg-slate-100 flex items-center gap-3 transition-colors text-left"
               >
                 <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center flex-shrink-0">

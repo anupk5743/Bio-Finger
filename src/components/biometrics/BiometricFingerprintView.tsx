@@ -111,10 +111,10 @@ export const BiometricFingerprintView: React.FC<
   className = '',
 }) => {
   const isLarge = size === 'lg';
-  // Desktop maintains exact 140px (or 160px for lg). Mobile displays exact 68x78px proportional to video
+  // Fixed compact dimensions matching Students List screenshot (82x96px desktop, 68x78px mobile)
   const boxDimensionClasses = isLarge
-    ? 'w-[110px] sm:w-[160px] h-[126px] sm:h-[184px]'
-    : 'w-[68px] sm:w-[140px] h-[78px] sm:h-auto min-h-[78px] sm:min-h-0';
+    ? 'w-full h-[150px] sm:h-[165px]'
+    : 'w-[68px] sm:w-[82px] h-[78px] sm:h-[96px]';
 
   const rawImage =
     previewImage ||
@@ -149,32 +149,32 @@ export const BiometricFingerprintView: React.FC<
 
   return (
     <div className={`flex flex-col items-center mx-auto ${className}`}>
-      {/* Fingerprint Image Box - Black Background (Desktop: 140px, Mobile: 68x78px matching phone video) */}
+      {/* Fingerprint Image Box - Fixed black background matching screenshot */}
       <div
         onClick={onClick}
         style={{
           borderRadius: '7px',
           position: 'unset',
         }}
-        className={`${boxDimensionClasses} !static rounded-[7px] bg-black border border-slate-800 shadow-md flex items-center justify-center overflow-hidden transition-all ${
+        className={`${boxDimensionClasses} !static rounded-[7px] bg-black border border-slate-900 shadow-sm flex items-center justify-center overflow-hidden p-1 transition-all ${
           onClick ? 'cursor-pointer hover:ring-2 hover:ring-indigo-500' : ''
         }`}
-        title={`${fingerIndex} - Quality ${qualityScore}%`}
+        title={`${fingerIndex}${qualityScore > 0 ? ` - Quality ${qualityScore}%` : ''}`}
       >
         <img
           src={imageSource}
           alt={fingerIndex}
           style={{
-            borderRadius: '7px',
+            borderRadius: '5px',
           }}
-          className="w-full h-full object-cover rounded-[7px] block"
+          className="w-full h-full object-contain block"
           draggable={false}
         />
       </div>
 
       {/* Percentage & Quality Badge - Below and Outside the Box */}
       {showQualityBadge && (
-        <div className={`${isLarge ? 'w-[110px] sm:w-[160px]' : 'w-[68px] sm:w-[140px]'} bg-black/95 py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-between border border-slate-800 mt-1.5 sm:mt-2 shadow-sm`}>
+        <div className={`${isLarge ? 'w-full' : 'w-[68px] sm:w-[82px]'} bg-black/95 py-0.5 sm:py-1 px-1.5 sm:px-2.5 rounded-lg flex items-center justify-between border border-slate-800 mt-1.5 sm:mt-2 shadow-sm`}>
           <div className="flex items-center gap-1 sm:gap-1.5">
             <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400" />
 
