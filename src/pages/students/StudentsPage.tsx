@@ -31,10 +31,13 @@ import {
 } from '../../services/student.service';
 
 import { batchService } from '../../services/batch.service';
+import { userService } from '../../services/user.service';
+import { biometricAuthService } from '../../services/biometricAuth.service';
 import { exportService } from '../../services/export.service';
 import { mfs100Service } from '../../services/mfs100.service';
 
-import { Student, Batch } from '../../types';
+import { Student, Batch, User, UserBiometricSummary } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 import { StatusBadge } from '../../components/common/StatusBadge';
 import { Pagination } from '../../components/common/Pagination';
@@ -95,6 +98,8 @@ export const StudentsPage: React.FC = () => {
 
   const [students, setStudents] = useState<Student[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [filterUsers, setFilterUsers] = useState<User[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState(true);
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -128,6 +133,12 @@ export const StudentsPage: React.FC = () => {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   const navigate = useNavigate();
+  const { isAdmin, hasPermission } = useAuth();
+  const canCreateStudent = hasPermission('studentCreate');
+  const canEditStudent = hasPermission('studentEdit');
+  const canRegisterBiometric = hasPermission('biometricRegister');
+  const canExport = hasPermission('exports');
+  const [biometricSummary, setBiometricSummary] = useState<UserBiometricSummary | null>(null);
 
   // Close desktop action menu on outside click
   useEffect(() => {
@@ -150,6 +161,7 @@ export const StudentsPage: React.FC = () => {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<StudentFormData>({
     resolver: zodResolver(studentSchema),
@@ -221,9 +233,23 @@ export const StudentsPage: React.FC = () => {
     }
   }, []);
 
+  const loadBiometricSummary = useCallback(async () => {
+    if (isAdmin) {
+      setBiometricSummary(null);
+      return;
+    }
+    try {
+      const res = await biometricAuthService.getMySummary();
+      setBiometricSummary(res);
+    } catch {
+      // Silently ignore if biometric quota summary is unavailable
+    }
+  }, [isAdmin]);
+
   useEffect(() => {
     loadBatches();
-  }, [loadBatches]);
+    loadBiometricSummary();
+  }, [loadBatches, loadBiometricSummary]);
 
   // --------------------------------------------------
   // LOAD STUDENTS
@@ -238,6 +264,7 @@ export const StudentsPage: React.FC = () => {
         limit: 10,
         search,
         batchId: selectedBatch,
+        createdById: isAdmin && selectedUserId ? selectedUserId : undefined,
       });
 
       setStudents(res.data || []);
@@ -248,7 +275,16 @@ export const StudentsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, search, selectedBatch]);
+  }, [currentPage, search, selectedBatch, selectedUserId, isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin) {
+      userService
+        .getUsers({ limit: 100 })
+        .then((res) => setFilterUsers((res?.data || []) as User[]))
+        .catch(() => {});
+    }
+  }, [isAdmin]);
 
   useEffect(() => {
     loadStudents();
@@ -513,6 +549,7 @@ export const StudentsPage: React.FC = () => {
       handleCloseForm();
 
       await loadStudents();
+      await loadBiometricSummary();
     } catch (err: unknown) {
       const error = err as {
         response?: {
@@ -548,6 +585,7 @@ export const StudentsPage: React.FC = () => {
       setDeletingStudent(null);
 
       await loadStudents();
+      await loadBiometricSummary();
     } catch (err: unknown) {
       const error = err as {
         response?: {
@@ -658,6 +696,24 @@ export const StudentsPage: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5 w-full lg:w-auto">
 
+            {isAdmin && (
+              <select
+                value={selectedUserId}
+                onChange={(e) => {
+                  setSelectedUserId(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="hidden sm:block px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-700 bg-white min-w-[165px]"
+              >
+                <option value="">All Users</option>
+                {filterUsers.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.fullName || `${u.firstName} ${u.lastName}`.trim()} (@{u.username})
+                  </option>
+                ))}
+              </select>
+            )}
+
             {/* BATCH FILTER (visible on tablet/desktop) */}
 
             <select
@@ -698,25 +754,29 @@ export const StudentsPage: React.FC = () => {
 
             {/* EXPORT - Opens Batch Select Modal first as requested */}
 
-            <button
-              type="button"
-              onClick={handleOpenDownloadModal}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              <span>DOWNLOAD</span>
-            </button>
+            {canExport && (
+              <button
+                type="button"
+                onClick={handleOpenDownloadModal}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                <span>DOWNLOAD</span>
+              </button>
+            )}
 
             {/* ADD STUDENT - Full width on mobile stacked below DOWNLOAD as in video */}
 
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>ADD</span>
-            </button>
+            {canCreateStudent && (
+              <button
+                type="button"
+                onClick={handleOpenAdd}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#5b52f9] hover:bg-[#4d44e5] flex items-center justify-center gap-2 shadow-sm transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                <span>ADD</span>
+              </button>
+            )}
 
           </div>
         </div>
@@ -729,8 +789,8 @@ export const StudentsPage: React.FC = () => {
           <EmptyState
             title="No students found"
             description="No student records match your selected criteria."
-            actionText="+ ADD STUDENT"
-            onAction={handleOpenAdd}
+            actionText={canCreateStudent ? '+ ADD STUDENT' : undefined}
+            onAction={canCreateStudent ? handleOpenAdd : undefined}
           />
         ) : (
           <div className="overflow-x-auto -webkit-overflow-scrolling-touch">
@@ -777,6 +837,11 @@ export const StudentsPage: React.FC = () => {
 
                       <div className="text-xs text-slate-500 mt-0.5">
                         {student.mobileNumber}
+                        {isAdmin && student.createdBy?.username ? (
+                          <span className="ml-1.5 text-slate-400">
+                            · @{student.createdBy.username}
+                          </span>
+                        ) : null}
                       </div>
 
                     </td>
@@ -886,35 +951,38 @@ export const StudentsPage: React.FC = () => {
 
                           {/* EDIT */}
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMenuId(null);
-                              setActiveMenuStudent(null);
-                              handleOpenEdit(student);
-                            }}
-                            className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors"
-                          >
-                            <Edit className="w-3.5 h-3.5 text-amber-500" />
-                            <span>Edit</span>
-                          </button>
+                          {canEditStudent && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuId(null);
+                                setActiveMenuStudent(null);
+                                handleOpenEdit(student);
+                              }}
+                              className="w-full px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors"
+                            >
+                              <Edit className="w-3.5 h-3.5 text-amber-500" />
+                              <span>Edit</span>
+                            </button>
+                          )}
 
-                          {/* DELETE */}
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setActiveMenuId(null);
-                              setActiveMenuStudent(null);
-                              setDeletingStudent(student);
-                            }}
-                            className="w-full px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                            <span>Delete</span>
-                          </button>
+                          {/* DELETE (Admin Only) */}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveMenuId(null);
+                                setActiveMenuStudent(null);
+                                setDeletingStudent(student);
+                              }}
+                              className="w-full px-4 py-2.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-slate-100 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                              <span>Delete</span>
+                            </button>
+                          )}
 
                         </div>
 
@@ -1248,6 +1316,9 @@ export const StudentsPage: React.FC = () => {
                   {batches.map((batch) => (
                     <option key={batch.id} value={batch.id}>
                       {batch.name} ({batch.status})
+                      {isAdmin && batch.createdBy?.username
+                        ? ` · @${batch.createdBy.username}`
+                        : ''}
                     </option>
                   ))}
 
@@ -1281,28 +1352,94 @@ export const StudentsPage: React.FC = () => {
 
             {/* BIOMETRIC REGISTRATION - EXACT DESIGN MATCHING SCREENSHOT */}
             <div className="pt-6 border-t border-slate-100">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4.5 my-2">
-                <FingerprintScanCard
-                  label="1. Fingerprint Capture"
-                  fingerIndex="FINGER_1"
-                  value={finger1}
-                  onChange={setFinger1}
-                />
+              {(() => {
+                const selectedBatchIdForm = watch('batchId');
+                const batchAuth = biometricSummary?.batches.find(
+                  (b) => b.batchId === selectedBatchIdForm
+                );
+                const alreadyEnrolledInCurrentBatch = Boolean(
+                  editingStudent &&
+                    editingStudent.batchId === selectedBatchIdForm &&
+                    (editingStudent.finger1?.isEnrolled ||
+                      editingStudent.finger2?.isEnrolled ||
+                      editingStudent.finger3?.isEnrolled)
+                );
+                const isBiometricCaptureLocked =
+                  isSubmitting ||
+                  !canRegisterBiometric ||
+                  (!isAdmin &&
+                    (!batchAuth ||
+                      batchAuth.status !== 'ACTIVE' ||
+                      (batchAuth.remainingCandidates <= 0 && !alreadyEnrolledInCurrentBatch)));
 
-                <FingerprintScanCard
-                  label="2. Fingerprint Capture"
-                  fingerIndex="FINGER_2"
-                  value={finger2}
-                  onChange={setFinger2}
-                />
+                return (
+                  <>
+                    {!isAdmin && (
+                      <div
+                        className={`mb-4 rounded-xl border px-4 py-3 text-xs font-medium ${
+                          !canRegisterBiometric ||
+                          !batchAuth ||
+                          batchAuth.status !== 'ACTIVE' ||
+                          (batchAuth.remainingCandidates <= 0 && !alreadyEnrolledInCurrentBatch)
+                            ? 'bg-amber-50 border-amber-200 text-amber-800'
+                            : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+                        }`}
+                      >
+                        {!canRegisterBiometric ? (
+                          <span>
+                            Biometric registration permission is disabled for your account. Contact Admin.
+                          </span>
+                        ) : !selectedBatchIdForm ? (
+                          <span>
+                            Select a batch to view your Admin-approved biometric candidate limit.
+                          </span>
+                        ) : !batchAuth ? (
+                          <span>
+                            Admin has not approved biometric registration for this batch yet. Contact Admin to authorize candidates for this batch.
+                          </span>
+                        ) : batchAuth.status !== 'ACTIVE' ? (
+                          <span>
+                            Biometric authorization for <strong>{batchAuth.batchName}</strong> is currently <strong>{batchAuth.status}</strong>. Contact Admin.
+                          </span>
+                        ) : (
+                          <span>
+                            <strong>{batchAuth.batchName}</strong> Biometric Quota: {batchAuth.registeredCandidates} / {batchAuth.maxCandidates} used · <strong>{batchAuth.remainingCandidates}</strong> remaining
+                            {batchAuth.remainingCandidates <= 0 && !alreadyEnrolledInCurrentBatch
+                              ? ' (Limit reached — contact Admin to increase limit)'
+                              : ''}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                <FingerprintScanCard
-                  label="3. Fingerprint Capture"
-                  fingerIndex="FINGER_3"
-                  value={finger3}
-                  onChange={setFinger3}
-                />
-              </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4.5 my-2">
+                      <FingerprintScanCard
+                        label="1. Fingerprint Capture"
+                        fingerIndex="FINGER_1"
+                        value={finger1}
+                        onChange={setFinger1}
+                        isReadOnly={isBiometricCaptureLocked}
+                      />
+
+                      <FingerprintScanCard
+                        label="2. Fingerprint Capture"
+                        fingerIndex="FINGER_2"
+                        value={finger2}
+                        onChange={setFinger2}
+                        isReadOnly={isBiometricCaptureLocked}
+                      />
+
+                      <FingerprintScanCard
+                        label="3. Fingerprint Capture"
+                        fingerIndex="FINGER_3"
+                        value={finger3}
+                        onChange={setFinger3}
+                        isReadOnly={isBiometricCaptureLocked}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* Exact Warning text matching screenshot */}
               <div className="mt-6 mb-2 text-left">
@@ -1409,44 +1546,48 @@ export const StudentsPage: React.FC = () => {
               </button>
 
               {/* EDIT */}
-              <button
-                type="button"
-                onClick={() => {
-                  const s = activeMenuStudent;
-                  setActiveMenuStudent(null);
-                  setActiveMenuId(null);
-                  handleOpenEdit(s);
-                }}
-                className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-slate-800 bg-slate-50 active:bg-slate-100 flex items-center gap-3 transition-colors text-left"
-              >
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
-                  <Edit className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900">Edit Student</p>
-                  <p className="text-xs text-slate-400 font-normal">Update student name, mobile or batch</p>
-                </div>
-              </button>
+              {canEditStudent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = activeMenuStudent;
+                    setActiveMenuStudent(null);
+                    setActiveMenuId(null);
+                    handleOpenEdit(s);
+                  }}
+                  className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-slate-800 bg-slate-50 active:bg-slate-100 flex items-center gap-3 transition-colors text-left"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                    <Edit className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900">Edit Student</p>
+                    <p className="text-xs text-slate-400 font-normal">Update student name, mobile or batch</p>
+                  </div>
+                </button>
+              )}
 
-              {/* DELETE */}
-              <button
-                type="button"
-                onClick={() => {
-                  const s = activeMenuStudent;
-                  setActiveMenuStudent(null);
-                  setActiveMenuId(null);
-                  setDeletingStudent(s);
-                }}
-                className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 active:bg-rose-100 flex items-center gap-3 transition-colors text-left"
-              >
-                <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
-                  <Trash2 className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <p className="font-bold text-rose-700">Delete Student</p>
-                  <p className="text-xs text-rose-400 font-normal">Permanently remove student record</p>
-                </div>
-              </button>
+              {/* DELETE (Admin Only) */}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const s = activeMenuStudent;
+                    setActiveMenuStudent(null);
+                    setActiveMenuId(null);
+                    setDeletingStudent(s);
+                  }}
+                  className="w-full py-3.5 px-4 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 active:bg-rose-100 flex items-center gap-3 transition-colors text-left"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center flex-shrink-0">
+                    <Trash2 className="w-4.5 h-4.5" />
+                  </div>
+                  <div>
+                    <p className="font-bold text-rose-700">Delete Student</p>
+                    <p className="text-xs text-rose-400 font-normal">Permanently remove student record</p>
+                  </div>
+                </button>
+              )}
             </div>
           </div>
         </div>

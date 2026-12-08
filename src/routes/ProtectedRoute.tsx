@@ -1,15 +1,19 @@
 import React from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { RoleType } from '../types';
+import { RoleType, UserPermissions } from '../types';
 import { Loader2 } from 'lucide-react';
 
 interface ProtectedRouteProps {
   allowedRoles?: RoleType[];
+  requiredPermission?: keyof UserPermissions;
 }
 
-export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
-  const { user, isAuthenticated, isLoading, hasRole } = useAuth();
+export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  allowedRoles,
+  requiredPermission,
+}) => {
+  const { user, isAuthenticated, isLoading, hasRole, hasPermission } = useAuth();
 
   if (isLoading) {
     return (
@@ -25,7 +29,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
   }
 
   if (allowedRoles && allowedRoles.length > 0 && !hasRole(...allowedRoles)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={hasPermission('dashboard') ? '/dashboard' : '/profile'} replace />;
+  }
+
+  if (requiredPermission && !hasPermission(requiredPermission)) {
+    return <Navigate to="/profile" replace />;
   }
 
   return <Outlet />;

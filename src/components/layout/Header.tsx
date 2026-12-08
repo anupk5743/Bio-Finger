@@ -37,7 +37,8 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
     return `${(first?.[0] || '').toUpperCase()}${(last?.[0] || '').toUpperCase()}`;
   };
 
-  const userRole = typeof user?.role === 'string' ? user.role : user?.role?.name || 'USER';
+  const rawRole = typeof user?.role === 'string' ? user.role : user?.role?.name || 'USER';
+  const userRole = rawRole === 'ADMIN' ? 'ADMIN' : 'NORMAL USER';
 
   return (
     <>

@@ -8,19 +8,28 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { StatCard } from '../../components/common/StatCard';
+import { BiometricQuotaWidget } from '../../components/biometrics/BiometricQuotaWidget';
 import { dashboardService } from '../../services/dashboard.service';
-import { DashboardSummary } from '../../types';
+import { biometricAuthService } from '../../services/biometricAuth.service';
+import { DashboardSummary, UserBiometricSummary } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [biometricSummary, setBiometricSummary] = useState<UserBiometricSummary | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const sumRes = await dashboardService.getSummary();
+      const [sumRes, bioRes] = await Promise.all([
+        dashboardService.getSummary(),
+        !isAdmin ? biometricAuthService.getMySummary().catch(() => null) : Promise.resolve(null),
+      ]);
       setSummary(sumRes);
+      setBiometricSummary(bioRes);
     } catch (error) {
       console.error('Failed to load dashboard statistics:', error);
     } finally {
@@ -30,7 +39,7 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [isAdmin]);
 
   return (
     <div className="space-y-6">
@@ -76,6 +85,10 @@ export const DashboardPage: React.FC = () => {
           onClick={() => navigate('/students')}
         />
       </div>
+
+      {!isAdmin && (
+        <BiometricQuotaWidget summary={biometricSummary} isLoading={isLoading} />
+      )}
     </div>
   );
 };

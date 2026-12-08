@@ -54,6 +54,7 @@ export const ProfilePage: React.FC = () => {
   };
 
   const userRole = typeof user?.role === 'string' ? user.role : user?.role?.name || 'USER';
+  const roleDisplayLabel = userRole === 'ADMIN' ? 'Admin' : 'Normal User';
 
   return (
     <div className="space-y-6">
@@ -74,7 +75,7 @@ export const ProfilePage: React.FC = () => {
                 {user ? `${user.firstName} ${user.lastName}` : 'Amit koninoom Date.10/05/26'}
               </h3>
               <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mt-1">
-                {userRole}
+                {roleDisplayLabel}
               </p>
             </div>
           </div>
@@ -93,6 +94,22 @@ export const ProfilePage: React.FC = () => {
                 <label className="block text-sm font-semibold text-slate-700 mb-1.5">Last Name</label>
                 <div className="px-4 py-3.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold border border-slate-200/60">
                   {user?.lastName || 'Date.10/05/26'}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Username</label>
+                <div className="px-4 py-3.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold border border-slate-200/60 font-mono">
+                  {user?.username || '—'}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Role</label>
+                <div className="px-4 py-3.5 rounded-xl bg-slate-100 text-slate-800 text-sm font-semibold border border-slate-200/60">
+                  {roleDisplayLabel}
                 </div>
               </div>
             </div>

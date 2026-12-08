@@ -1,14 +1,16 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, RoleType } from '../types';
+import { User, RoleType, UserPermissions } from '../types';
 import { authService } from '../services/auth.service';
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isAdmin: boolean;
   login: (credentials: { username: string; password: string }) => Promise<any>;
   logout: () => Promise<void>;
   hasRole: (...roles: RoleType[]) => boolean;
+  hasPermission: (...keys: (keyof UserPermissions)[]) => boolean;
   refreshUser: () => Promise<void>;
 }
 
@@ -80,15 +82,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return roles.includes(userRole as RoleType);
   };
 
+  const isAdmin = hasRole('ADMIN');
+
+  const hasPermission = (...keys: (keyof UserPermissions)[]): boolean => {
+    if (!user) return false;
+    if (isAdmin) return true;
+    if (!user.permissions) return false;
+    return keys.every((k) => user.permissions?.[k] === true);
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated: !!user,
         isLoading,
+        isAdmin,
         login,
         logout,
         hasRole,
+        hasPermission,
         refreshUser,
       }}
     >

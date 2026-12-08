@@ -45,6 +45,7 @@ export const studentService = {
     search?: string;
     batchId?: string;
     status?: string;
+    createdById?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
   }) {

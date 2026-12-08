@@ -6,6 +6,7 @@ export const batchService = {
     limit?: number;
     search?: string;
     status?: string;
+    createdById?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
   }) {

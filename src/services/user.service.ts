@@ -44,6 +44,11 @@ export const userService = {
     return response.data;
   },
 
+  async updatePermissions(id: string, permissions: Record<string, boolean>) {
+    const response = await api.patch(`/users/${id}/permissions`, { permissions });
+    return response.data;
+  },
+
   async deleteUser(id: string) {
     const response = await api.delete(`/users/${id}`);
     return response.data;

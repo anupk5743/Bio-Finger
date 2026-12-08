@@ -49,7 +49,7 @@ export const DownloadsPage: React.FC = () => {
     }
   };
 
-  const isSuperAdmin = hasRole('SUPER_ADMIN', 'ADMIN');
+  const isAdminUser = hasRole('ADMIN');
 
   return (
     <div className="space-y-6">
@@ -146,7 +146,7 @@ export const DownloadsPage: React.FC = () => {
           </div>
 
           <div className="mt-6 pt-4 border-t border-slate-100 space-y-2.5">
-            {isSuperAdmin ? (
+            {isAdminUser ? (
               <>
                 <button
                   onClick={() => handleExport('users', 'xlsx')}

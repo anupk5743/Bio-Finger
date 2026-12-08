@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 
 const loginSchema = z.object({
-  username: z.string().min(1, 'Please enter your email or mobile number'),
+  username: z.string().trim().min(1, 'Please enter your username'),
   password: z.string().min(1, 'Please enter your password'),
 });
 
@@ -27,7 +27,7 @@ export const LoginPage: React.FC = () => {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
-      username: 'admin@biofinger.local',
+      username: '',
       password: '',
     },
   });
@@ -35,9 +35,20 @@ export const LoginPage: React.FC = () => {
   const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
     try {
-      await login(data);
+      const res = await login(data);
+      const loggedUser = res?.data?.user;
+      const isAdminUser = loggedUser?.role === 'ADMIN';
+      const perms = loggedUser?.permissions || {};
       toast.success('Welcome back to Bio Finger!');
-      navigate('/dashboard');
+      if (isAdminUser || perms.dashboard !== false) {
+        navigate('/dashboard');
+      } else if (perms.studentsView) {
+        navigate('/students');
+      } else if (perms.batchesView) {
+        navigate('/batches');
+      } else {
+        navigate('/profile');
+      }
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Invalid credentials or server unreachable';
       toast.error(msg);
@@ -68,15 +79,16 @@ export const LoginPage: React.FC = () => {
 
         {/* Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Email or Mobile Number */}
+          {/* Username */}
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Email or Mobile Number
+              Username
             </label>
             <input
               type="text"
+              autoComplete="username"
               {...register('username')}
-              placeholder="Enter your email or mobile"
+              placeholder="Enter your username"
               className={`w-full px-4 py-3.5 rounded-xl border text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 transition-all ${
                 errors.username ? 'border-red-400 bg-red-50/20' : 'border-slate-300 focus:border-brand-primary'
               }`}

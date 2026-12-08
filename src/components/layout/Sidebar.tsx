@@ -9,6 +9,7 @@ import {
   Download,
   LogOut,
   X,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ConfirmationModal } from '../common/ConfirmationModal';
@@ -19,41 +20,45 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
-  const { hasRole, logout } = useAuth();
+  const { isAdmin, hasPermission, logout } = useAuth();
   const [showLogoutModal, setShowLogoutModal] = useState<boolean>(false);
-
-  const canManageUsers = hasRole('SUPER_ADMIN', 'ADMIN');
 
   const navItems = [
     {
       to: '/dashboard',
       label: 'Dashboard',
       icon: LayoutDashboard,
-      visible: true,
+      visible: hasPermission('dashboard'),
     },
     {
       to: '/users',
       label: 'User Management',
       icon: Users,
-      visible: canManageUsers,
+      visible: isAdmin,
+    },
+    {
+      to: '/biometric-authorizations',
+      label: 'Biometric Limits',
+      icon: ShieldCheck,
+      visible: isAdmin,
     },
     {
       to: '/students',
       label: 'Student',
       icon: UserCheck,
-      visible: true,
+      visible: hasPermission('studentsView'),
     },
     {
       to: '/batches',
       label: 'Batch',
       icon: Layers,
-      visible: true,
+      visible: hasPermission('batchesView'),
     },
     {
       to: '/fingerprints',
       label: 'Device Status',
       icon: Fingerprint,
-      visible: true,
+      visible: hasPermission('deviceStatus'),
     },
   ];
 
@@ -118,20 +123,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
         {/* Bottom actions matching Screenshot 2: Download & Logout */}
         <div className="p-4 border-t border-slate-100 space-y-1.5">
-          <NavLink
-            to="/downloads"
-            onClick={() => onClose()}
-            className={({ isActive }) =>
-              `flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide transition-all ${
-                isActive
-                  ? 'bg-brand-primary text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-              }`
-            }
-          >
-            <Download className="w-5 h-5 flex-shrink-0" />
-            <span>Download</span>
-          </NavLink>
+          {hasPermission('exports') && (
+            <NavLink
+              to="/downloads"
+              onClick={() => onClose()}
+              className={({ isActive }) =>
+                `flex items-center space-x-3.5 px-4 py-3 rounded-xl text-sm font-semibold tracking-wide transition-all ${
+                  isActive
+                    ? 'bg-brand-primary text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`
+              }
+            >
+              <Download className="w-5 h-5 flex-shrink-0" />
+              <span>Download</span>
+            </NavLink>
+          )}
 
           <button
             type="button"
