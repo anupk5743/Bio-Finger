@@ -8,6 +8,7 @@ export interface UserPermissions {
   studentsView: boolean;
   studentCreate: boolean;
   studentEdit: boolean;
+  studentDelete?: boolean;
   batchesView: boolean;
   batchCreate: boolean;
   batchEdit: boolean;

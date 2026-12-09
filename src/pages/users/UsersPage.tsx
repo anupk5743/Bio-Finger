@@ -33,6 +33,7 @@ const DEFAULT_PERMISSIONS: UserPermissions = {
   studentsView: true,
   studentCreate: true,
   studentEdit: true,
+  studentDelete: false,
   batchesView: true,
   batchCreate: true,
   batchEdit: false,
@@ -46,6 +47,7 @@ const PERMISSION_LABELS: Array<{ key: keyof UserPermissions; label: string; desc
   { key: 'studentsView', label: 'Student List', desc: 'View student list & details' },
   { key: 'studentCreate', label: 'Student Registration', desc: 'Add new student records' },
   { key: 'studentEdit', label: 'Edit Students', desc: 'Modify existing student details' },
+  { key: 'studentDelete', label: 'Delete Students', desc: 'Delete student records' },
   { key: 'batchesView', label: 'Batch List', desc: 'View available batches' },
   { key: 'batchCreate', label: 'Create Batches', desc: 'Create new batches' },
   { key: 'batchEdit', label: 'Edit Batches', desc: 'Update batch names/status' },
@@ -595,7 +597,7 @@ export const UsersPage: React.FC = () => {
                 <span className="text-sm font-bold text-slate-900">Module Access Permissions</span>
               </div>
               <span className="text-[11px] font-medium text-slate-500">
-                Biometric limits are assigned separately per batch
+                Biometric limits are assigned per user
               </span>
             </div>
 

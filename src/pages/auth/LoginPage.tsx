@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Fingerprint, Eye, EyeOff, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, 'Please enter your username'),
@@ -19,6 +20,11 @@ export const LoginPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Warm up backend/database pool silently while user fills login credentials
+  useEffect(() => {
+    api.get('/health').catch(() => {});
+  }, []);
 
   const {
     register,

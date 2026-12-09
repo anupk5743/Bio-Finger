@@ -18,10 +18,18 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(() => {
-    const cached = localStorage.getItem('biofinger_user');
-    return cached ? JSON.parse(cached) : null;
+    try {
+      const cached = localStorage.getItem('biofinger_user');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
   });
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(() => {
+    const token = localStorage.getItem('biofinger_access_token');
+    const cached = localStorage.getItem('biofinger_user');
+    return Boolean(token && !cached);
+  });
 
   const refreshUser = async () => {
     try {
@@ -34,11 +42,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const data = await authService.getMe();
       setUser(data);
       localStorage.setItem('biofinger_user', JSON.stringify(data));
-    } catch (error) {
-      setUser(null);
-      localStorage.removeItem('biofinger_user');
-      localStorage.removeItem('biofinger_access_token');
-      localStorage.removeItem('biofinger_refresh_token');
+    } catch (error: any) {
+      const status = error?.response?.status;
+      if (status === 401 || status === 403 || !localStorage.getItem('biofinger_user')) {
+        setUser(null);
+        localStorage.removeItem('biofinger_user');
+        localStorage.removeItem('biofinger_access_token');
+        localStorage.removeItem('biofinger_refresh_token');
+      }
     } finally {
       setIsLoading(false);
     }

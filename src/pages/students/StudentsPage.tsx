@@ -136,6 +136,7 @@ export const StudentsPage: React.FC = () => {
   const { isAdmin, hasPermission } = useAuth();
   const canCreateStudent = hasPermission('studentCreate');
   const canEditStudent = hasPermission('studentEdit');
+  const canDeleteStudent = isAdmin || hasPermission('studentDelete');
   const canRegisterBiometric = hasPermission('biometricRegister');
   const canExport = hasPermission('exports');
   const [biometricSummary, setBiometricSummary] = useState<UserBiometricSummary | null>(null);
@@ -967,8 +968,8 @@ export const StudentsPage: React.FC = () => {
                             </button>
                           )}
 
-                          {/* DELETE (Admin Only) */}
-                          {isAdmin && (
+                          {/* DELETE */}
+                          {canDeleteStudent && (
                             <button
                               type="button"
                               onClick={(e) => {
@@ -1557,8 +1558,8 @@ export const StudentsPage: React.FC = () => {
                 </button>
               )}
 
-              {/* DELETE (Admin Only) */}
-              {isAdmin && (
+              {/* DELETE */}
+              {canDeleteStudent && (
                 <button
                   type="button"
                   onClick={() => {
