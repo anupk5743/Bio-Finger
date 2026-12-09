@@ -3,7 +3,6 @@ import {
   Fingerprint,
   ShieldCheck,
   Users,
-  Layers,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -14,9 +13,7 @@ import {
 import toast from 'react-hot-toast';
 import { biometricAuthService } from '../../services/biometricAuth.service';
 import { userService } from '../../services/user.service';
-import { batchService } from '../../services/batch.service';
 import {
-  Batch,
   BiometricAuthorizationRecord,
   BiometricAuthStatusType,
   User,
@@ -30,18 +27,15 @@ export const BiometricAuthorizationPage: React.FC = () => {
 
   const [authorizations, setAuthorizations] = useState<BiometricAuthorizationRecord[]>([]);
   const [normalUsers, setNormalUsers] = useState<User[]>([]);
-  const [batches, setBatches] = useState<Batch[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Filters
   const [filterUserId, setFilterUserId] = useState<string>('');
-  const [filterBatchId, setFilterBatchId] = useState<string>('');
   const [filterStatus, setFilterStatus] = useState<string>('');
 
   // Assign Form State
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
   const [maxCandidates, setMaxCandidates] = useState<number>(10);
   const [assignStatus, setAssignStatus] = useState<BiometricAuthStatusType>('ACTIVE');
 
@@ -53,14 +47,12 @@ export const BiometricAuthorizationPage: React.FC = () => {
   const fetchAll = async () => {
     setIsLoading(true);
     try {
-      const [authList, usersRes, batchesRes] = await Promise.all([
+      const [authList, usersRes] = await Promise.all([
         biometricAuthService.list({
           userId: filterUserId || undefined,
-          batchId: filterBatchId || undefined,
           status: filterStatus || undefined,
         }),
         userService.getUsers({ limit: 100 }),
-        batchService.getBatches({ limit: 100 }),
       ]);
 
       setAuthorizations(authList || []);
@@ -74,8 +66,6 @@ export const BiometricAuthorizationPage: React.FC = () => {
       if (!selectedUserId && onlyNormalUsers.length > 0) {
         setSelectedUserId(onlyNormalUsers[0].id);
       }
-
-      setBatches((batchesRes?.data || []) as Batch[]);
     } catch (error: any) {
       toast.error(
         error?.response?.data?.message || 'Failed to load biometric authorizations'
@@ -89,39 +79,12 @@ export const BiometricAuthorizationPage: React.FC = () => {
     if (isAdmin) {
       fetchAll();
     }
-  }, [isAdmin, filterUserId, filterBatchId, filterStatus]);
-
-  const userOwnedBatches = useMemo(() => {
-    if (!selectedUserId) return batches;
-    return batches.filter(
-      (b) => b.createdBy?.id === selectedUserId || !b.createdBy?.id
-    );
-  }, [batches, selectedUserId]);
-
-  const toggleBatchSelection = (batchId: string) => {
-    setSelectedBatchIds((prev) =>
-      prev.includes(batchId)
-        ? prev.filter((id) => id !== batchId)
-        : [...prev, batchId]
-    );
-  };
-
-  const handleSelectAllBatches = () => {
-    if (selectedBatchIds.length === userOwnedBatches.length) {
-      setSelectedBatchIds([]);
-    } else {
-      setSelectedBatchIds(userOwnedBatches.map((b) => b.id));
-    }
-  };
+  }, [isAdmin, filterUserId, filterStatus]);
 
   const handleAssignSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUserId) {
       toast.error('Please select a Normal User');
-      return;
-    }
-    if (selectedBatchIds.length === 0) {
-      toast.error('Please select at least one batch');
       return;
     }
     if (Number.isNaN(maxCandidates) || maxCandidates < 0) {
@@ -133,12 +96,10 @@ export const BiometricAuthorizationPage: React.FC = () => {
     try {
       await biometricAuthService.assign({
         userId: selectedUserId,
-        batchIds: selectedBatchIds,
         maxCandidates: Number(maxCandidates),
         status: assignStatus,
       });
       toast.success('Biometric authorization saved successfully');
-      setSelectedBatchIds([]);
       await fetchAll();
     } catch (error: any) {
       toast.error(
@@ -232,7 +193,7 @@ export const BiometricAuthorizationPage: React.FC = () => {
             Biometric Candidate Control
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Approve batch-wise student biometric registration limits for Normal Users
+            Approve student biometric registration candidate limits for Normal Users
           </p>
         </div>
         <button
@@ -274,7 +235,7 @@ export const BiometricAuthorizationPage: React.FC = () => {
         <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
           <Plus className="w-5 h-5 text-indigo-600" />
           <h2 className="text-base font-bold text-slate-900">
-            Assign or Update Batch Biometric Authorization
+            Assign or Update User Biometric Limit
           </h2>
         </div>
 
@@ -287,10 +248,7 @@ export const BiometricAuthorizationPage: React.FC = () => {
               <Users className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <select
                 value={selectedUserId}
-                onChange={(e) => {
-                  setSelectedUserId(e.target.value);
-                  setSelectedBatchIds([]);
-                }}
+                onChange={(e) => setSelectedUserId(e.target.value)}
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 required
               >
@@ -334,65 +292,6 @@ export const BiometricAuthorizationPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Multi-select Batches */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-slate-500" />
-              Authorized Batches ({selectedBatchIds.length} selected){' '}
-              <span className="text-rose-500">*</span>
-            </label>
-            {userOwnedBatches.length > 0 && (
-              <button
-                type="button"
-                onClick={handleSelectAllBatches}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-              >
-                {selectedBatchIds.length === userOwnedBatches.length
-                  ? 'Clear Selection'
-                  : 'Select All User Batches'}
-              </button>
-            )}
-          </div>
-
-          {userOwnedBatches.length === 0 ? (
-            <p className="text-xs text-slate-500 italic">
-              This user has not created any batches yet.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-48 overflow-y-auto p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-              {userOwnedBatches.map((batch) => {
-                const checked = selectedBatchIds.includes(batch.id);
-                return (
-                  <label
-                    key={batch.id}
-                    className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer text-sm transition-colors ${
-                      checked
-                        ? 'bg-indigo-50 border-indigo-300 text-indigo-900'
-                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => toggleBatchSelection(batch.id)}
-                      className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                    />
-                    <span className="truncate font-medium">
-                      {batch.name}
-                      {batch.createdBy?.username ? (
-                        <span className="ml-1.5 text-xs text-slate-400 font-normal">
-                          (@{batch.createdBy.username})
-                        </span>
-                      ) : null}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
         <div className="flex justify-end">
           <button
             type="submit"
@@ -427,19 +326,6 @@ export const BiometricAuthorizationPage: React.FC = () => {
             </select>
 
             <select
-              value={filterBatchId}
-              onChange={(e) => setFilterBatchId(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
-            >
-              <option value="">All Batches</option>
-              {batches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-
-            <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
@@ -454,13 +340,13 @@ export const BiometricAuthorizationPage: React.FC = () => {
 
         {isLoading ? (
           <div className="p-6">
-            <TableLoadingSkeleton rows={5} cols={7} />
+            <TableLoadingSkeleton rows={5} cols={6} />
           </div>
         ) : authorizations.length === 0 ? (
           <div className="p-10">
             <EmptyState
               title="No biometric authorizations found"
-              description="Assign a candidate limit above to authorize a Normal User to enroll student biometrics in a batch."
+              description="Assign a candidate limit above to authorize a Normal User to enroll student biometrics."
             />
           </div>
         ) : (
@@ -469,7 +355,6 @@ export const BiometricAuthorizationPage: React.FC = () => {
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
                   <th className="py-3 px-4">Normal User</th>
-                  <th className="py-3 px-4">Batch</th>
                   <th className="py-3 px-4 text-right">Approved Limit</th>
                   <th className="py-3 px-4 text-right">Registered</th>
                   <th className="py-3 px-4 text-right">Remaining</th>
@@ -483,9 +368,6 @@ export const BiometricAuthorizationPage: React.FC = () => {
                     <td className="py-3 px-4">
                       <div className="font-semibold text-slate-800">{rec.user.fullName}</div>
                       <div className="text-xs text-slate-500">@{rec.user.username}</div>
-                    </td>
-                    <td className="py-3 px-4 font-medium text-slate-700">
-                      {rec.batch.name}
                     </td>
                     <td className="py-3 px-4 text-right font-bold text-slate-800">
                       {rec.maxCandidates}
@@ -569,9 +451,6 @@ export const BiometricAuthorizationPage: React.FC = () => {
               <div>
                 <span className="font-semibold">User:</span> {editingRecord.user.fullName} (@
                 {editingRecord.user.username})
-              </div>
-              <div>
-                <span className="font-semibold">Batch:</span> {editingRecord.batch.name}
               </div>
               <div>
                 <span className="font-semibold">Currently Registered:</span>{' '}

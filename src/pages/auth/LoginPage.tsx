@@ -39,7 +39,7 @@ export const LoginPage: React.FC = () => {
       const loggedUser = res?.data?.user;
       const isAdminUser = loggedUser?.role === 'ADMIN';
       const perms = loggedUser?.permissions || {};
-      toast.success('Welcome back to Bio Finger!');
+      toast.success('Welcome back!');
       if (isAdminUser || perms.dashboard !== false) {
         navigate('/dashboard');
       } else if (perms.studentsView) {
@@ -70,7 +70,7 @@ export const LoginPage: React.FC = () => {
         {/* Header Text matching Screenshot 1 */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-            Welcome to Bio Finger
+            Welcome
           </h1>
           <p className="text-sm text-slate-500 mt-2 font-medium">
             Please sign-in to your account and start the adventure

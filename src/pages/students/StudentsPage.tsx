@@ -1353,24 +1353,19 @@ export const StudentsPage: React.FC = () => {
             {/* BIOMETRIC REGISTRATION - EXACT DESIGN MATCHING SCREENSHOT */}
             <div className="pt-6 border-t border-slate-100">
               {(() => {
-                const selectedBatchIdForm = watch('batchId');
-                const batchAuth = biometricSummary?.batches.find(
-                  (b) => b.batchId === selectedBatchIdForm
-                );
-                const alreadyEnrolledInCurrentBatch = Boolean(
+                const alreadyEnrolledStudent = Boolean(
                   editingStudent &&
-                    editingStudent.batchId === selectedBatchIdForm &&
                     (editingStudent.finger1?.isEnrolled ||
                       editingStudent.finger2?.isEnrolled ||
                       editingStudent.finger3?.isEnrolled)
                 );
+                const isAuthorized = biometricSummary?.overallStatus === 'ACTIVE';
+                const hasRemainingSlots = (biometricSummary?.totalRemaining ?? 0) > 0;
                 const isBiometricCaptureLocked =
                   isSubmitting ||
                   !canRegisterBiometric ||
                   (!isAdmin &&
-                    (!batchAuth ||
-                      batchAuth.status !== 'ACTIVE' ||
-                      (batchAuth.remainingCandidates <= 0 && !alreadyEnrolledInCurrentBatch)));
+                    (!isAuthorized || (!hasRemainingSlots && !alreadyEnrolledStudent)));
 
                 return (
                   <>
@@ -1378,9 +1373,8 @@ export const StudentsPage: React.FC = () => {
                       <div
                         className={`mb-4 rounded-xl border px-4 py-3 text-xs font-medium ${
                           !canRegisterBiometric ||
-                          !batchAuth ||
-                          batchAuth.status !== 'ACTIVE' ||
-                          (batchAuth.remainingCandidates <= 0 && !alreadyEnrolledInCurrentBatch)
+                          !isAuthorized ||
+                          (!hasRemainingSlots && !alreadyEnrolledStudent)
                             ? 'bg-amber-50 border-amber-200 text-amber-800'
                             : 'bg-indigo-50 border-indigo-200 text-indigo-800'
                         }`}
@@ -1389,22 +1383,18 @@ export const StudentsPage: React.FC = () => {
                           <span>
                             Biometric registration permission is disabled for your account. Contact Admin.
                           </span>
-                        ) : !selectedBatchIdForm ? (
+                        ) : !biometricSummary || biometricSummary.overallStatus === 'NONE' ? (
                           <span>
-                            Select a batch to view your Admin-approved biometric candidate limit.
+                            Admin has not approved your biometric candidate limit yet. Contact Admin for approval.
                           </span>
-                        ) : !batchAuth ? (
+                        ) : biometricSummary.overallStatus !== 'ACTIVE' ? (
                           <span>
-                            Admin has not approved biometric registration for this batch yet. Contact Admin to authorize candidates for this batch.
-                          </span>
-                        ) : batchAuth.status !== 'ACTIVE' ? (
-                          <span>
-                            Biometric authorization for <strong>{batchAuth.batchName}</strong> is currently <strong>{batchAuth.status}</strong>. Contact Admin.
+                            Your biometric authorization is currently <strong>{biometricSummary.overallStatus}</strong>. Contact Admin.
                           </span>
                         ) : (
                           <span>
-                            <strong>{batchAuth.batchName}</strong> Biometric Quota: {batchAuth.registeredCandidates} / {batchAuth.maxCandidates} used · <strong>{batchAuth.remainingCandidates}</strong> remaining
-                            {batchAuth.remainingCandidates <= 0 && !alreadyEnrolledInCurrentBatch
+                            Biometric Quota: {biometricSummary.totalRegistered} / {biometricSummary.totalApproved} used · <strong>{biometricSummary.totalRemaining}</strong> remaining
+                            {biometricSummary.totalRemaining <= 0 && !alreadyEnrolledStudent
                               ? ' (Limit reached — contact Admin to increase limit)'
                               : ''}
                           </span>

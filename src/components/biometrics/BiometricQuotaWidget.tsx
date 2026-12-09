@@ -136,18 +136,24 @@ export const BiometricQuotaWidget: React.FC<BiometricQuotaWidgetProps> = ({
           </div>
         </div>
 
-        {/* Batch-wise Table */}
+        {/* Batch Breakdown */}
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Layers className="w-4 h-4 text-slate-500" />
             <h3 className="text-sm font-semibold text-slate-800">
-              Authorized Batches
+              Your Batches Biometric Usage
             </h3>
           </div>
 
+          {summary.overallStatus === 'NONE' && (
+            <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-800 font-medium">
+              Admin has not approved a biometric candidate limit for your account yet. Contact Admin to activate biometric registration.
+            </div>
+          )}
+
           {summary.batches.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-              No batch biometric authorizations have been assigned by Admin yet. You can still create batches, and Admin will authorize candidate limits.
+              You have not created any batches yet. Create a batch to start registering students.
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -155,10 +161,8 @@ export const BiometricQuotaWidget: React.FC<BiometricQuotaWidgetProps> = ({
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
                     <th className="py-2.5 px-4">Batch</th>
-                    <th className="py-2.5 px-4 text-right">Authorized Limit</th>
-                    <th className="py-2.5 px-4 text-right">Registered</th>
-                    <th className="py-2.5 px-4 text-right">Remaining</th>
-                    <th className="py-2.5 px-4">Status</th>
+                    <th className="py-2.5 px-4">Batch Status</th>
+                    <th className="py-2.5 px-4 text-right">Registered Candidates</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -167,16 +171,14 @@ export const BiometricQuotaWidget: React.FC<BiometricQuotaWidgetProps> = ({
                       <td className="py-2.5 px-4 font-medium text-slate-800">
                         {b.batchName}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-semibold text-slate-700">
-                        {b.maxCandidates}
+                      <td className="py-2.5 px-4">
+                        <span className="text-xs font-semibold text-slate-600">
+                          {b.batchStatus}
+                        </span>
                       </td>
-                      <td className="py-2.5 px-4 text-right text-indigo-700 font-medium">
+                      <td className="py-2.5 px-4 text-right text-indigo-700 font-semibold">
                         {b.registeredCandidates}
                       </td>
-                      <td className="py-2.5 px-4 text-right text-emerald-700 font-semibold">
-                        {b.remainingCandidates}
-                      </td>
-                      <td className="py-2.5 px-4">{getStatusBadge(b.status)}</td>
                     </tr>
                   ))}
                 </tbody>

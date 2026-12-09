@@ -6,14 +6,13 @@ import {
 } from '../types';
 
 export const biometricAuthService = {
-  async list(params?: { userId?: string; batchId?: string; status?: string }) {
+  async list(params?: { userId?: string; status?: string }) {
     const response = await api.get('/biometric-authorizations', { params });
     return response.data.data as BiometricAuthorizationRecord[];
   },
 
   async assign(data: {
     userId: string;
-    batchIds: string[];
     maxCandidates: number;
     status: BiometricAuthStatusType;
   }) {

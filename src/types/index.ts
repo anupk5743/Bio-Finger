@@ -46,7 +46,6 @@ export interface User {
 export interface BiometricAuthorizationRecord {
   id: string;
   userId: string;
-  batchId: string;
   maxCandidates: number;
   registeredCandidates: number;
   remainingCandidates: number;
@@ -59,13 +58,6 @@ export interface BiometricAuthorizationRecord {
     username: string;
     fullName: string;
     status: StatusType;
-  };
-  batch: {
-    id: string;
-    name: string;
-    status: StatusType;
-    createdById?: string | null;
-    createdByUsername?: string | null;
   };
 }
 
